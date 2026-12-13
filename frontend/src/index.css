@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background-image:
+      radial-gradient(900px 420px at 110% -10%, rgba(255, 79, 123, 0.10), transparent 60%),
+      radial-gradient(800px 480px at -20% 0%, rgba(109, 59, 255, 0.12), transparent 60%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(900px 420px at 110% -10%, rgba(255, 79, 123, 0.10), transparent 60%),
+      radial-gradient(800px 480px at -20% 0%, rgba(109, 59, 255, 0.18), transparent 60%);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  :focus-visible {
+    outline: 2px solid #6d3bff;
+    outline-offset: 2px;
+  }
+  .dark :focus-visible {
+    outline-color: #a98bff;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+  .dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(0.8);
+  }
+  /* Chrome/Safari autofill: keep our own field colours instead of the browser's pale blue/yellow box */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: #17132b;
+    caret-color: #17132b;
+    -webkit-box-shadow: 0 0 0 1000px #f3f0fc inset;
+    box-shadow: 0 0 0 1000px #f3f0fc inset;
+    transition: background-color 99999s ease-out 0s;
+  }
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus,
+  .dark textarea:-webkit-autofill,
+  .dark select:-webkit-autofill {
+    -webkit-text-fill-color: #ece9f8;
+    caret-color: #ece9f8;
+    -webkit-box-shadow: 0 0 0 1000px #1d1835 inset;
+    box-shadow: 0 0 0 1000px #1d1835 inset;
+  }
+  ::selection {
+    background: rgba(109, 59, 255, 0.22);
+  }
+}
+
+@layer utilities {
+  /* Brand gradient: violet → pink → orange */
+  .bg-brand {
+    background-image: linear-gradient(120deg, #6d3bff 0%, #b03bff 45%, #ff4f7b 80%, #ff8a3d 100%);
+  }
+  .bg-brand-soft {
+    background-image: linear-gradient(120deg, rgba(109, 59, 255, 0.12), rgba(255, 79, 123, 0.10) 60%, rgba(255, 138, 61, 0.10));
+  }
+  .bg-hero {
+    background-image:
+      radial-gradient(120% 140% at 100% 0%, rgba(255, 138, 61, 0.55), transparent 45%),
+      radial-gradient(120% 120% at 0% 100%, rgba(255, 79, 123, 0.55), transparent 50%),
+      linear-gradient(135deg, #4d1fe0 0%, #6d3bff 45%, #9b3bff 100%);
+  }
+  .text-brand {
+    background-image: linear-gradient(100deg, #6d3bff, #ff4f7b 70%, #ff8a3d);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .text-brand {
+    background-image: linear-gradient(100deg, #b9a1ff, #ff8fad 70%, #ffb27a);
+  }
+  .glass {
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+  }
+  .press {
+    transition: transform 140ms ease-out, box-shadow 200ms ease-out, background-color 120ms ease-out, filter 120ms ease-out;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-float,
+    .animate-pop-in {
+      animation: none !important;
+    }
+  }
+}

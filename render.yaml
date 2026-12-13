@@ -1,0 +1,32 @@
+# Render Blueprint: one free web service that serves the Evenly API and the web app from one address.
+services:
+  - type: web
+    name: evenly
+    runtime: node
+    plan: free
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev
+    startCommand: cd backend && npm start
+    healthCheckPath: /api/auth/providers
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: development
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: FRONTEND_DIST
+        value: ../frontend/dist
+      - key: OTP_DEV_ECHO
+        value: "true"
+      - key: OCR_PROVIDER
+        value: tesseract
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
