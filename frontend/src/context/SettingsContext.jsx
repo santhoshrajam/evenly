@@ -13,7 +13,7 @@ const write = (k, v) => {
 
 /** Theme (light/dark) and language (en/ta). Cached locally for first paint, synced to the user's preferences in MongoDB. */
 export function SettingsProvider({ children }) {
-  const [theme, setTheme] = useState(() => read('evenly-theme', 'light'));
+  const [theme, setTheme] = useState(() => read('evenly-theme', 'dark'));
   const [lang, setLangState] = useState(() => read('evenly-lang', 'en'));
   const themeRef = useRef(theme);
   themeRef.current = theme;
