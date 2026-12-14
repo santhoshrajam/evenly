@@ -25,7 +25,8 @@ export function AuthProvider({ children }) {
     Auth.me()
       .then((r) => {
         setUser(r.user);
-        applyServerPrefs(r.preferences);
+        // Keep the light/dark mode already on screen (saved on this device) so the app never flips theme on open
+        applyServerPrefs(r.preferences, { keepLocalTheme: true });
       })
       .catch(() => tokenStore.clear())
       .finally(() => setReady(true));
