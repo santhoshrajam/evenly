@@ -7,15 +7,21 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
+    background-color: #f4f1ff;
     background-image:
-      radial-gradient(900px 420px at 110% -10%, rgba(255, 79, 123, 0.10), transparent 60%),
-      radial-gradient(800px 480px at -20% 0%, rgba(109, 59, 255, 0.12), transparent 60%);
+      radial-gradient(640px 420px at 100% -5%, rgba(255, 79, 123, 0.22), transparent 62%),
+      radial-gradient(720px 520px at -15% 8%, rgba(109, 59, 255, 0.26), transparent 62%),
+      radial-gradient(620px 460px at 60% 105%, rgba(255, 138, 61, 0.16), transparent 62%),
+      radial-gradient(520px 420px at -10% 85%, rgba(56, 189, 248, 0.14), transparent 62%);
     background-attachment: fixed;
   }
   .dark body {
+    background-color: #0b0918;
     background-image:
-      radial-gradient(900px 420px at 110% -10%, rgba(255, 79, 123, 0.10), transparent 60%),
-      radial-gradient(800px 480px at -20% 0%, rgba(109, 59, 255, 0.18), transparent 60%);
+      radial-gradient(640px 420px at 100% -5%, rgba(255, 79, 123, 0.20), transparent 62%),
+      radial-gradient(720px 520px at -15% 8%, rgba(109, 59, 255, 0.34), transparent 62%),
+      radial-gradient(620px 460px at 60% 105%, rgba(255, 138, 61, 0.12), transparent 62%),
+      radial-gradient(520px 420px at -10% 85%, rgba(56, 189, 248, 0.10), transparent 62%);
   }
   [hidden] {
     display: none !important;
@@ -92,6 +98,75 @@
     backdrop-filter: saturate(180%) blur(14px);
     -webkit-backdrop-filter: saturate(180%) blur(14px);
   }
+  /* Neon glass: frosted surface, thin blue-violet edge and a purple glow along the bottom */
+  .glass-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.6));
+    border: 1px solid rgba(109, 59, 255, 0.20);
+    box-shadow:
+      inset 0 -12px 20px -14px rgba(176, 59, 255, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 10px 26px -16px rgba(109, 59, 255, 0.30);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+  }
+  .dark .glass-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+    border-color: rgba(120, 130, 255, 0.35);
+    box-shadow:
+      inset 0 -16px 24px -14px rgba(200, 70, 255, 0.70),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 16px 34px -18px rgba(176, 59, 255, 0.55);
+  }
+  /* Balance hero: neon frame */
+  .neon-hero {
+    border: 1px solid rgba(170, 180, 255, 0.55);
+    box-shadow:
+      inset 0 -26px 40px -24px rgba(255, 79, 200, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 20px 44px -14px rgba(140, 60, 255, 0.65);
+  }
+  .neon-tile {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+  }
+  .neon-tile-owe {
+    box-shadow: inset 0 -12px 18px -12px rgba(255, 120, 150, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .neon-tile-owed {
+    box-shadow: inset 0 -12px 18px -12px rgba(90, 240, 170, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .glass-soft {
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+  }
+  .dark .glass-soft {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  /* Soft moving sheen for the hero card */
+  .sheen {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .sheen::after {
+    content: '';
+    position: absolute;
+    inset: -40% -60%;
+    background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
+    transform: translateX(-60%);
+    animation: sheen 5.5s ease-in-out infinite;
+    pointer-events: none;
+    z-index: -1;
+  }
+  @keyframes sheen {
+    0%, 55% { transform: translateX(-60%); }
+    100% { transform: translateX(60%); }
+  }
   .press {
     transition: transform 140ms ease-out, box-shadow 200ms ease-out, background-color 120ms ease-out, filter 120ms ease-out;
   }
@@ -100,7 +175,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .animate-float,
-    .animate-pop-in {
+    .animate-pop-in,
+    .sheen::after {
       animation: none !important;
     }
   }

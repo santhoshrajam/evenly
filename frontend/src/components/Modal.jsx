@@ -18,8 +18,8 @@ export default function Modal({ open, onClose, title, titleClass, children, labe
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-light-scrim/50 flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy} className="w-full max-w-sm rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy} className="w-full max-w-sm rounded-3xl bg-white/85 dark:bg-[#17132b]/85 backdrop-blur-2xl border border-white/70 dark:border-white/10 shadow-2xl p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
         {title && <h2 id={labelledBy} className={cx('font-headline text-headline-md', titleClass || textMain)}>{title}</h2>}
         {children}
       </div>

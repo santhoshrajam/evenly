@@ -76,7 +76,7 @@ export const Users = {
   tour: (completed) => d(api.patch('/users/me/tour', { completed })),
   dashboard: () => d(api.get('/users/me/dashboard')),
   exportData: (format) => api.get(`/users/me/export?format=${format}`, { responseType: 'blob' }),
-  remove: () => d(api.delete('/users/me')),
+  remove: (reason) => d(api.delete('/users/me', { data: { reason } })),
   contacts: () => d(api.get('/users/contacts')),
 };
 

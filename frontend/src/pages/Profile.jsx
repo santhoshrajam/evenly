@@ -12,6 +12,8 @@ import { ConfirmDialog } from '../components/Modal';
 import { Field, Input, Select } from '../components/Form';
 import { btnOutline, btnPrimary, btnSoft, card, cx, pageMain, textMain, textMuted } from '../utils/ui';
 
+const DELETE_REASONS = ['I don\'t split bills often', 'My friends don\'t use EVENLY', 'I use another app', 'Too many notifications', 'Privacy concerns', 'Something else'];
+
 function downloadBlob(res, fallback) {
   const cd = res.headers['content-disposition'] || '';
   const m = cd.match(/filename="?([^"]+)"?/);
@@ -43,7 +45,9 @@ export default function Profile() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [deleteText, setDeleteText] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteNote, setDeleteNote] = useState('');
+  const [deleteSure, setDeleteSure] = useState(false);
 
   const save = async () => {
     const errs = {};
@@ -94,14 +98,18 @@ export default function Profile() {
   };
 
   const doDelete = async () => {
-    if (deleteText.trim().toUpperCase() !== 'DELETE') {
-      setDeleteError('Type DELETE to confirm.');
+    if (!deleteReason) {
+      setDeleteError('Please pick a reason.');
+      return;
+    }
+    if (!deleteSure) {
+      setDeleteError('Please tick the box to confirm.');
       return;
     }
     setDeleting(true);
     setDeleteError('');
     try {
-      await Users.remove();
+      await Users.remove([deleteReason, deleteNote.trim()].filter(Boolean).join(' – '));
       logout();
       navigate('/sign-in', { replace: true });
       toast('Account deleted');
@@ -191,7 +199,7 @@ export default function Profile() {
       {/* Danger zone: kept well away from Log Out so it can't be tapped by mistake */}
       <div className="mt-10 pt-5 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-1.5">
         <p className={cx('font-body text-body-sm text-center', textMuted)}>Leaving EVENLY? Settle all balances first.</p>
-        <button type="button" onClick={() => { setDeleteError(''); setDeleteText(''); setConfirmDelete(true); }} className="min-h-[44px] px-3 font-label text-label-md font-bold text-light-error dark:text-dark-error underline underline-offset-4">{t('Delete Account')}</button>
+        <button type="button" onClick={() => { setDeleteError(''); setDeleteReason(''); setDeleteNote(''); setDeleteSure(false); setConfirmDelete(true); }} className="min-h-[44px] px-3 font-label text-label-md font-bold text-light-error dark:text-dark-error underline underline-offset-4">{t('Delete Account')}</button>
       </div>
 
       <ConfirmDialog
@@ -199,13 +207,38 @@ export default function Profile() {
         danger
         title="Delete Account?"
         body="This permanently removes your EVENLY profile. Your past expenses stay in your groups' history (shown as “Deleted user”) so other members' balances remain correct. You must settle all balances first."
-        confirmLabel="Delete"
+        confirmLabel="Delete my account"
         busy={deleting}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={doDelete}
       >
-        <label htmlFor="deleteConfirm" className={cx('font-body text-body-sm', textMuted)}>Type <b>DELETE</b> to confirm</label>
-        <input id="deleteConfirm" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} autoComplete="off" className="w-full min-h-[44px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-transparent px-3 font-body text-body-md" />
+        <p className={cx('font-label text-label-md font-bold', textMain)}>We're sorry to see you go. Why are you leaving?</p>
+        <div role="radiogroup" aria-label="Reason for leaving" className="flex flex-wrap gap-2">
+          {DELETE_REASONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="radio"
+              aria-checked={deleteReason === r}
+              onClick={() => { setDeleteReason(r); setDeleteError(''); }}
+              className={cx(
+                'press min-h-[40px] px-3 py-1.5 rounded-full font-label text-label-sm border',
+                deleteReason === r
+                  ? 'bg-light-error-container text-light-on-error-container border-light-error/40 dark:bg-dark-error-container dark:text-dark-on-error-container dark:border-dark-error/40 font-bold'
+                  : cx('border-light-outline-variant dark:border-dark-outline-variant', textMain)
+              )}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+        {deleteReason === 'Something else' && (
+          <textarea value={deleteNote} onChange={(e) => setDeleteNote(e.target.value)} maxLength={200} rows={2} placeholder="Tell us a little more (optional)" className="w-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-transparent px-3 py-2 font-body text-body-md" />
+        )}
+        <label className={cx('flex items-start gap-2.5 font-body text-body-sm cursor-pointer', textMain)}>
+          <input type="checkbox" checked={deleteSure} onChange={(e) => { setDeleteSure(e.target.checked); setDeleteError(''); }} className="mt-0.5 h-5 w-5 rounded border-light-outline dark:border-dark-outline text-light-error focus:ring-light-error" />
+          <span>I understand my account will be deleted and can't be brought back.</span>
+        </label>
         {deleteError && <p role="alert" className="font-body text-body-sm text-light-error dark:text-dark-error">{deleteError}</p>}
       </ConfirmDialog>
     </main>

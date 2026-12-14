@@ -13,6 +13,7 @@ import Avatar from '../components/Avatar';
 import { GroupBanner } from '../components/Art';
 import { GROUP_TYPES } from '../utils/constants';
 import { btnPrimary, btnSecondary, card, cx, label, pageMain, textError, textMain, textMuted } from '../utils/ui';
+import { phone10 } from '../utils/phone';
 
 /** TASK VIEW 7: Create Group – name validation, type, members (by phone or from your contacts), invite link & WhatsApp share */
 export default function CreateGroup() {
@@ -131,7 +132,7 @@ export default function CreateGroup() {
         <div className="flex flex-col sm:flex-row gap-2">
           <Input aria-label="Member name" value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g., Kavya Nair" className="sm:flex-1" />
           <div className="flex gap-2 sm:flex-1">
-            <Input aria-label="Member phone" type="tel" inputMode="numeric" value={mPhone} onChange={(e) => setMPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addMember()} placeholder="98765 43210" className="font-mono" invalid={!!memberError} />
+            <Input aria-label="Member phone" type="tel" inputMode="numeric" value={mPhone} maxLength={10} onChange={(e) => setMPhone(phone10(e.target.value))} onKeyDown={(e) => e.key === 'Enter' && addMember()} placeholder="98765 43210" className="font-mono" invalid={!!memberError} />
             <button type="button" onClick={addMember} className={cx(btnSecondary, 'px-4 py-2 text-label-md')}>Add</button>
           </div>
         </div>

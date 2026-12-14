@@ -20,6 +20,7 @@ import { EmptyState, ErrorState, PageLoader } from '../components/StateViews';
 import { inr } from '../utils/money';
 import { dayLabel, fmtShort, fmtTime, toISODate } from '../utils/date';
 import { badge, btnOutline, btnPrimary, btnSecondary, btnSoft, card, cx, input, pageMain, textMain, textMuted } from '../utils/ui';
+import { phone10 } from '../utils/phone';
 
 /** First name for labels; members invited without a name come back as "+91 98765 43210", so show "Invited" instead of "+91" */
 const firstName = (u) => {
@@ -375,7 +376,7 @@ export default function GroupDetail() {
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add member">
         <Field label="Name" htmlFor="amName"><Input id="amName" value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g., Kavya Nair" /></Field>
-        <Field label="Mobile number *" htmlFor="amPhone" error={addErr}><Input id="amPhone" type="tel" inputMode="numeric" value={mPhone} onChange={(e) => setMPhone(e.target.value)} placeholder="98765 43210" className="font-mono" invalid={!!addErr} /></Field>
+        <Field label="Mobile number *" htmlFor="amPhone" error={addErr}><Input id="amPhone" type="tel" inputMode="numeric" maxLength={10} value={mPhone} onChange={(e) => setMPhone(phone10(e.target.value))} placeholder="98765 43210" className="font-mono" invalid={!!addErr} /></Field>
         <p className={cx('font-body text-body-sm', textMuted)}>If they're not on EVENLY yet, they'll see this group as soon as they sign in with this number.</p>
         <div className="flex gap-2">
           <button type="button" onClick={() => setAddOpen(false)} className={cx(btnSoft, 'flex-1 text-label-md')}>Cancel</button>

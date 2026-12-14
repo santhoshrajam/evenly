@@ -1,3 +1,5 @@
+import { taMore } from './ta_more';
+
 /**
  * English / Tamil strings. Keys are the English text, so any string without a
  * Tamil entry simply falls back to English.
@@ -96,7 +98,39 @@ const ta = {
   'Coins': 'நாணயங்கள்',
 };
 
-const dicts = { en: {}, ta };
+const taAll = { ...taMore, ...ta };
+const dicts = { en: {}, ta: taAll };
+
+/** Patterns for sentences built from numbers or names */
+const TA_PATTERNS = [
+  [/^Hey, (.+)!$/, 'வணக்கம், $1!'],
+  [/^Hi, (.+)!?$/, 'வணக்கம், $1'],
+  [/^(\d+) members · (\d+) expenses?$/, '$1 உறுப்பினர்கள் · $2 செலவுகள்'],
+  [/^(\d+) members?$/, '$1 உறுப்பினர்கள்'],
+  [/^(\d+) coins$/, '$1 நாணயங்கள்'],
+  [/^Paid by you · (.+)$/, 'நீங்கள் செலுத்தியது · $1'],
+  [/^Paid by (.+) · (.+)$/, '$1 செலுத்தியது · $2'],
+  [/^Settlement · (.+)$/, 'தீர்வு · $1'],
+  [/^your share (.+)$/, 'உங்கள் பங்கு $1'],
+  [/^You paid (.+)$/, '$1-க்கு நீங்கள் செலுத்தினீர்கள்'],
+  [/^(.+) paid you$/, '$1 உங்களுக்குச் செலுத்தினார்'],
+  [/^Pinned (.+)$/, '$1 பின் செய்யப்பட்டது'],
+  [/^Unpinned (.+)$/, '$1 பின் நீக்கப்பட்டது'],
+];
+
+/** Translate one piece of on-screen text to Tamil, keeping its leading/trailing spaces */
+export function translateText(text) {
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+  const core = m[2];
+  if (!core) return text;
+  let out = taAll[core];
+  if (!out) {
+    for (const [re, rep] of TA_PATTERNS) {
+      if (re.test(core)) { out = core.replace(re, rep).replace(/^you /, 'நீங்கள் '); break; }
+    }
+  }
+  return out ? m[1] + out + m[3] : text;
+}
 
 export function translate(lang, key) {
   return (dicts[lang] && dicts[lang][key]) || key;

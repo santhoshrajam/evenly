@@ -15,7 +15,7 @@ export default function BottomNav() {
   const { t } = useSettings();
   return (
     <nav aria-label="Primary navigation" className="sticky bottom-0 w-full z-30 px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
-      <ul className="grid grid-cols-5 items-center gap-1 rounded-full glass bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low/90 border border-light-outline-variant/70 dark:border-dark-outline-variant shadow-soft p-1.5">
+      <ul className="grid grid-cols-5 items-center gap-1 rounded-full glass-card shadow-soft p-1.5">
         {TABS.map(({ to, label, icon: Icon, end }) => (
           <li key={to}>
             <NavLink

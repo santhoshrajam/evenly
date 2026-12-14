@@ -39,6 +39,7 @@ const userSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     lastLoginAt: { type: Date },
     deletedAt: { type: Date },
+    deleteReason: { type: String, maxlength: 300 },
   },
   { timestamps: true }
 );

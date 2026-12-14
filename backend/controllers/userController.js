@@ -219,11 +219,12 @@ const deleteMe = asyncHandler(async (req, res) => {
     throw conflict('Resolve payments awaiting confirmation or in dispute before deleting your account.', 'PAYMENTS_IN_FLIGHT');
   }
   const u = req.user;
+  const deleteReason = String((req.body && req.body.reason) || '').trim().slice(0, 300) || undefined;
   if (u.avatarPath) await removeStored('avatars', u.avatarPath.replace(/^avatars\//, ''));
   await User.updateOne(
     { _id: u._id },
     {
-      $set: { name: 'Deleted user', status: 'deleted', deletedAt: new Date(), onboardingCompleted: true, tourCompleted: true },
+      $set: { name: 'Deleted user', status: 'deleted', deletedAt: new Date(), deleteReason, onboardingCompleted: true, tourCompleted: true },
       $unset: { phone: 1, email: 1, googleId: 1, appleId: 1, upiId: 1, avatarPath: 1 },
       $inc: { tokenVersion: 1 },
     }

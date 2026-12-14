@@ -9,6 +9,7 @@ import { useCountdown } from '../hooks/useCountdown';
 import { ThemeToggle } from '../components/Header';
 import { HeroArt } from '../components/Art';
 import { btnOutline, btnPrimary, card, cx, textError, textMain, textMuted, label as labelCls } from '../utils/ui';
+import { phone10 } from '../utils/phone';
 
 /** "098400 44896", "+91 98400 44896", "919840044896" → "9840044896" */
 const tenDigits = (v) => String(v || '').replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
@@ -252,9 +253,10 @@ export default function SignIn() {
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
+                maxLength={11}
                 value={phone}
                 disabled={sent}
-                onChange={(e) => { setPhone(e.target.value.replace(/[^\d +-]/g, '').slice(0, 16)); setFieldErr({ ...fieldErr, phone: '' }); }}
+                onChange={(e) => { setPhone(phone10(e.target.value)); setFieldErr({ ...fieldErr, phone: '' }); }}
                 onBlur={() => { const d = tenDigits(phone); if (d.length === 10) setPhone(`${d.slice(0, 5)} ${d.slice(5)}`); }}
                 placeholder="98765 43210"
                 aria-invalid={!!fieldErr.phone}
