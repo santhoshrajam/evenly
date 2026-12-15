@@ -60,6 +60,8 @@ export const taMore = {
   'Sign up or log in': 'பதிவு செய் அல்லது உள்நுழை',
   'Send OTP': 'OTP அனுப்பு',
   'Demo OTP:': 'டெமோ OTP:',
+  'Demo code': 'டெமோ குறியீடு',
+  'Prototype mode – in the real app this comes by SMS.': 'முன்மாதிரி பயன்முறை – உண்மையான செயலியில் இது SMS மூலம் வரும்.',
   'Verify & Continue →': 'சரிபார்த்துத் தொடர் →',
   'Use a different number': 'வேறு எண்ணைப் பயன்படுத்து',
   'Mobile Number': 'கைபேசி எண்',

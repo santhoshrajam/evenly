@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Mail, Phone, ShieldCheck, User as UserIcon, Wallet } from 'lucide-react';
+import { Mail, Phone, ShieldCheck, User as UserIcon, Wallet, KeyRound } from 'lucide-react';
 import { Auth, Users, errCode, errDetails, errMsg, tokenStore } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -305,7 +305,16 @@ export default function SignIn() {
                 ))}
               </div>
               {error && <p role="alert" className={cx('font-body text-body-sm', textError)}>{error}</p>}
-              {devOtp && <p className="font-mono text-body-sm px-3 py-2 rounded-xl bg-pending-container text-on-pending-container">Demo OTP: <b>{devOtp}</b> (development mode)</p>}
+              {devOtp && (
+                <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3" role="status">
+                  <span className="w-10 h-10 rounded-xl bg-brand text-white shadow-glow flex items-center justify-center shrink-0"><KeyRound size={18} aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cx('block font-label text-label-sm uppercase tracking-[0.14em]', textMuted)}>{t('Demo code')}</span>
+                    <span className="block font-mono text-[22px] leading-7 font-bold tracking-[0.35em] text-brand">{devOtp}</span>
+                    <span className={cx('block font-body text-body-sm', textMuted)}>{t('Prototype mode – in the real app this comes by SMS.')}</span>
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
