@@ -8,7 +8,12 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 15
     steps:
+      # GitHub often starts this late, so each run pings three times, 5 minutes apart. A free uptime monitor is more reliable.
       - name: Ping the app
-        run: curl -fsS --max-time 90 https://evenly-sg.onrender.com/api/auth/providers > /dev/null || true
+        run: |
+          for i in 1 2 3; do
+            curl -fsS --max-time 90 https://evenly-sg.onrender.com/api/auth/providers > /dev/null || true
+            [ $i -lt 3 ] && sleep 300 || true
+          done

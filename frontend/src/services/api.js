@@ -16,13 +16,49 @@ export const tokenStore = {
   },
 };
 
-export const api = axios.create({ baseURL: `${API_ORIGIN}/api`, timeout: 30000 });
+export const api = axios.create({ baseURL: `${API_ORIGIN}/api`, timeout: 90000 }); // long enough for the free server to wake up
 
 api.interceptors.request.use((cfg) => {
   const t = tokenStore.get();
   if (t) cfg.headers.Authorization = `Bearer ${t}`;
   return cfg;
 });
+
+/**
+ * The free server sleeps when nobody uses it and needs about a minute to wake. Until then every answer is the host's
+ * loading page, not our data. Wait and ask again, so people see Evenly's own screens instead of errors.
+ * Nothing is ever sent twice: a request answered by the loading page never reached Evenly.
+ */
+const isLoadingPage = (r) => !!r && r.config.responseType !== 'blob' && /text\/html/.test(String(r.headers && r.headers['content-type']));
+const WAKE_LIMIT_MS = 120000;
+let waking = false;
+const tellWaking = (v) => { if (v !== waking) { waking = v; window.dispatchEvent(new CustomEvent('evenly-waking', { detail: v })); } };
+const askAgain = (cfg) => {
+  clearTimeout(cfg.slowTimer);
+  const since = cfg.wakeSince || Date.now();
+  if (Date.now() - since > WAKE_LIMIT_MS) { tellWaking(false); return null; }
+  tellWaking(true);
+  return new Promise((ok) => { setTimeout(ok, 3000); }).then(() => api({ ...cfg, wakeSince: since }));
+};
+// Some answers are held back while the server wakes: say so after 5 quiet seconds (photo and AI uploads show their own progress)
+api.interceptors.request.use((cfg) => {
+  if (!(cfg.data instanceof FormData)) cfg.slowTimer = setTimeout(() => tellWaking(true), 5000);
+  return cfg;
+});
+api.interceptors.response.use(
+  (r) => {
+    if (isLoadingPage(r)) return askAgain(r.config) || Promise.reject(new Error('Evenly is taking too long to start. Please try again.'));
+    clearTimeout(r.config.slowTimer);
+    tellWaking(false);
+    return r;
+  },
+  (err) => {
+    if (err.config) clearTimeout(err.config.slowTimer);
+    if (!(err.response && isLoadingPage(err.response))) tellWaking(false);
+    if (err.response && isLoadingPage(err.response)) { const again = askAgain(err.config); if (again) return again; }
+    return Promise.reject(err);
+  }
+);
 
 let unauthorizedHandler = null;
 export const setUnauthorizedHandler = (fn) => { unauthorizedHandler = fn; };

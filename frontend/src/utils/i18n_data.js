@@ -1,5 +1,6 @@
 /* Generated: English → Tamil (ta) and Hindi (hi). Keys are the exact English text shown on screen. */
 export const TA = {
+"Getting things ready. This can take a minute.": "தயார் செய்கிறோம். ஒரு நிமிடம் ஆகலாம்.",
 "Select everyone": "அனைவரையும் தேர்ந்தெடு",
 "Only me": "நான் மட்டும்",
 "people": "பேர்",
@@ -758,6 +759,7 @@ export const TA = {
 };
 
 export const HI = {
+"Getting things ready. This can take a minute.": "तैयारी हो रही है। एक मिनट लग सकता है।",
 "Select everyone": "सबको चुनें",
 "Only me": "सिर्फ़ मैं",
 "people": "लोग",

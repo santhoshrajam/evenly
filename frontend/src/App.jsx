@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import WakingNotice from './components/WakingNotice';
 import { PageLoader } from './components/StateViews';
 import MainLayout from './layouts/MainLayout';
 import TaskLayout from './layouts/TaskLayout';
@@ -32,6 +33,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 export default function App() {
   return (
     <div className="min-h-screen w-full bg-light-surface dark:bg-dark-surface flex flex-col">
+      <WakingNotice />
       <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/sign-in" element={<PublicOnly><SignIn /></PublicOnly>} />
