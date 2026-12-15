@@ -49,6 +49,17 @@ const uploadAvatar = asyncHandler(async (req, res) => {
   res.json({ user: req.user.toSelf() });
 });
 
+/** DELETE /api/users/me/avatar – remove the profile photo (initials are shown instead) */
+const removeAvatar = asyncHandler(async (req, res) => {
+  const old = req.user.avatarPath;
+  if (old) {
+    req.user.avatarPath = null;
+    await req.user.save();
+    await removeStored('avatars', old.replace(/^avatars\//, ''));
+  }
+  res.json({ user: req.user.toSelf() });
+});
+
 /** PATCH /api/users/me/onboarding { completed: boolean } */
 const setOnboarding = asyncHandler(async (req, res) => {
   const { completed } = parseWith(z.object({ completed: z.boolean() }), req.body);
@@ -67,10 +78,13 @@ const setTour = asyncHandler(async (req, res) => {
 
 /** GET /api/users/me/dashboard – every number is computed from DB records */
 const dashboard = asyncHandler(async (req, res) => {
-  const ov = await getUserOverview(req.user._id);
+  // Independent queries run in parallel: the dashboard waits for the slowest one, not the sum of all of them
+  const [ov, coins, unread] = await Promise.all([
+    getUserOverview(req.user._id),
+    totalCoins(req.user._id),
+    Notification.countDocuments({ user: req.user._id, readAt: null }),
+  ]);
   const groups = await buildGroupCards(req.user._id, ov.perGroup);
-  const coins = await totalCoins(req.user._id);
-  const unread = await Notification.countDocuments({ user: req.user._id, readAt: null });
   res.json({
     netPaise: ov.netPaise,
     owePaise: ov.owePaise,
@@ -113,7 +127,7 @@ const updatePreferences = asyncHandler(async (req, res) => {
   const data = parseWith(
     z.object({
       theme: z.enum(['light', 'dark']).optional(),
-      language: z.enum(['en', 'ta']).optional(),
+      language: z.enum(['en', 'ta', 'hi']).optional(),
       notifications: z
         .object({
           expenseAdded: z.boolean().optional(),
@@ -245,4 +259,4 @@ const deleteMe = asyncHandler(async (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { lookupContacts, updateMe, uploadAvatar, setOnboarding, setTour, dashboard, getPreferences, updatePreferences, exportData, deleteMe };
+module.exports = { lookupContacts, updateMe, uploadAvatar, removeAvatar, setOnboarding, setTour, dashboard, getPreferences, updatePreferences, exportData, deleteMe };

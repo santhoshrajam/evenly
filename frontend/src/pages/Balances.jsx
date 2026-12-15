@@ -43,7 +43,7 @@ export default function Balances() {
   const { t } = useSettings();
   const toast = useToast();
   const { bump } = useRealtime();
-  const { data, loading, error, reload } = useAsync(() => Payments.balances(), []);
+  const { data, loading, error, reload } = useAsync(() => Payments.balances(), [], { cacheKey: 'balances' });
   const [modal, setModal] = useState(null); // { kind, edge?, payment? }
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);

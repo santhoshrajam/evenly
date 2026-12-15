@@ -97,7 +97,7 @@ const createGroup = asyncHandler(async (req, res) => {
     body: `${req.user.name || 'A friend'} added you to "${result.group.name}" on EVENLY.`,
     link: `/groups/${result.group._id}`,
     data: { groupId: String(result.group._id) },
-  });
+  }, { exclude: req.user._id }); // the creator doesn't need a notification about their own action
   res.status(201).json({ group: { id: String(result.group._id), name: result.group.name, inviteCode: code, inviteLink: inviteLink(code) } });
 });
 
@@ -376,10 +376,14 @@ const contacts = asyncHandler(async (req, res) => {
   res.json({ contacts: users.map((u) => ({ ...User.toPublic(u), phone: u.phone ? `+91 ${u.phone.slice(-10, -5)} ${u.phone.slice(-5)}` : null })) });
 });
 
-/** DELETE /api/groups/:id/members/:userId – host removes a member with no outstanding balance */
+/**
+ * DELETE /api/groups/:id/members/:userId – the host removes a member, or a member leaves (userId = their own id).
+ * Only when that person has no outstanding balance. The host must hand over the host role before leaving.
+ */
 const removeMember = asyncHandler(async (req, res) => {
-  const { group } = await requireHost(req.params.id, req.user._id);
-  if (String(req.params.userId) === String(req.user._id)) throw badRequest('The host cannot remove themself');
+  const self = String(req.params.userId) === String(req.user._id);
+  const { group, isHost } = self ? await requireMember(req.params.id, req.user._id) : await requireHost(req.params.id, req.user._id);
+  if (self && (isHost || String(group.host) === String(req.user._id))) throw badRequest('The host cannot remove themself');
   const ledger = await getGroupLedger(group._id);
   if ((ledger.net.get(String(req.params.userId)) || 0) !== 0) throw conflict('This member still has an outstanding balance in the group', 'BALANCE_OUTSTANDING');
   const r = await GroupMember.updateOne({ group: group._id, user: req.params.userId, status: 'active' }, { $set: { status: 'left' } });

@@ -142,7 +142,7 @@ export default function Reminders() {
           </div>
           <div className="grid grid-cols-1 gap-2">
             <button type="button" disabled={busy || !current} onClick={sendWhatsApp} className={cx(btnSuccess, 'w-full py-3 text-label-md')}>Send via WhatsApp</button>
-            <button type="button" disabled={busy || !current} onClick={saveSchedule} className={cx(btnPrimary, 'w-full py-3 text-label-md')}>Save Reminder Schedule</button>
+            <button type="button" disabled={busy || !current} onClick={saveSchedule} className={cx(btnPrimary, 'w-full py-3 text-label-md')}>{busy ? 'Saving…' : 'Save Reminder Schedule'}</button>
           </div>
           <p className={cx('font-body text-body-sm', textMuted)}>Scheduled reminders arrive in {current ? current.debtor.name : 'their'}'s EVENLY notifications and stop automatically once they've paid.</p>
         </div>

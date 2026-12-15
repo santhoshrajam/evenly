@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import { Camera, ChevronRight, Download, MessageCircle } from 'lucide-react';
+import { Camera, ChevronRight, Download, ImageUp, MessageCircle, Trash2 } from 'lucide-react';
 import { Users, errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import LanguagePicker from '../components/LanguagePicker';
+import InstallButton from '../components/InstallButton';
 import { useToast } from '../context/ToastContext';
 import Avatar from '../components/Avatar';
 import { toJpeg } from '../utils/image';
 import RewardDisplay from '../components/RewardDisplay';
 import { ConfirmDialog } from '../components/Modal';
-import { Field, Input, Select } from '../components/Form';
+import { Field, Input } from '../components/Form';
 import { btnOutline, btnPrimary, btnSoft, card, cx, pageMain, textMain, textMuted } from '../utils/ui';
 
 const DELETE_REASONS = ['I don\'t split bills often', 'My friends don\'t use EVENLY', 'I use another app', 'Too many notifications', 'Privacy concerns', 'Something else'];
@@ -31,7 +33,7 @@ function downloadBlob(res, fallback) {
 /** VIEW 5: Profile – name/photo, UPI ID, language, dark mode, rewards, export, logout, delete */
 export default function Profile() {
   const { user, setUser, logout } = useAuth();
-  const { isDark, toggleTheme, lang, setLang, t } = useSettings();
+  const { isDark, toggleTheme, t } = useSettings();
   const toast = useToast();
   const navigate = useNavigate();
   const { dashboard } = useOutletContext();
@@ -41,6 +43,8 @@ export default function Profile() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
+  const dirty = name.trim() !== (user.name || '') || upiId.trim() !== (user.upiId || '');
   const [exporting, setExporting] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -50,6 +54,7 @@ export default function Profile() {
   const [deleteSure, setDeleteSure] = useState(false);
 
   const save = async () => {
+    if (!dirty) return;
     const errs = {};
     if (name.trim().length < 2) errs.name = 'Name must be at least 2 characters';
     if (upiId && !/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/.test(upiId.trim())) errs.upiId = 'Enter a valid UPI ID, e.g. name@okicici';
@@ -59,6 +64,8 @@ export default function Profile() {
     try {
       const r = await Users.update({ name: name.trim(), upiId: upiId.trim() });
       setUser(r.user);
+      setName(r.user.name || '');
+      setUpiId(r.user.upiId || '');
       toast('Profile & UPI ID saved!');
     } catch (e) {
       toast(errMsg(e));
@@ -83,6 +90,20 @@ export default function Profile() {
       setUploading(false);
     }
     return undefined;
+  };
+
+  const removePhoto = async () => {
+    setUploading(true);
+    try {
+      const r = await Users.removeAvatar();
+      setUser(r.user);
+      toast('Profile photo removed');
+    } catch (err) {
+      toast(errMsg(err));
+    } finally {
+      setUploading(false);
+      setConfirmRemovePhoto(false);
+    }
   };
 
   const exportAs = async (format) => {
@@ -125,17 +146,27 @@ export default function Profile() {
   return (
     <main className={pageMain}>
       <div className={cx(card, 'p-4 flex flex-col gap-4')}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Avatar user={{ ...user, name: name || user.name }} size="w-14 h-14" />
-            <div className="min-w-0">
-              <h2 className={cx('font-headline text-headline-md truncate', textMain)}>{name || user.name}</h2>
-              <p className={cx('font-mono text-body-sm', textMuted)}>{phone}</p>
+        <div className="flex items-center gap-4">
+          <button type="button" disabled={uploading} onClick={() => fileRef.current.click()} aria-label="Change profile photo" title="Change profile photo" className="relative shrink-0 rounded-full disabled:opacity-60">
+            <Avatar user={{ ...user, name: name || user.name }} size="w-16 h-16" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-brand text-white border-2 border-white dark:border-dark-surface-container-lowest flex items-center justify-center">
+              <Camera size={14} aria-hidden="true" />
+            </span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <h2 className={cx('font-headline text-title-lg font-bold truncate', textMain)}>{user.name}</h2>
+            <p className={cx('font-body text-body-sm tabular-nums', textMuted)}>{phone}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
+              <button type="button" disabled={uploading} onClick={() => fileRef.current.click()} className="min-h-[32px] inline-flex items-center gap-1.5 font-label text-label-md font-bold text-light-primary dark:text-dark-primary disabled:opacity-50">
+                <ImageUp size={15} aria-hidden="true" /> {uploading ? t('Saving…') : user.avatarUrl ? t('Change photo') : t('Upload photo')}
+              </button>
+              {user.avatarUrl && (
+                <button type="button" disabled={uploading} onClick={() => setConfirmRemovePhoto(true)} className="min-h-[32px] inline-flex items-center gap-1.5 font-label text-label-md font-bold text-light-error dark:text-dark-error disabled:opacity-50">
+                  <Trash2 size={15} aria-hidden="true" /> {t('Remove photo')}
+                </button>
+              )}
             </div>
           </div>
-          <button type="button" disabled={uploading} onClick={() => fileRef.current.click()} aria-label="Change profile photo" title="Change profile photo" className="w-11 h-11 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 disabled:opacity-50">
-            <Camera size={18} aria-hidden="true" />
-          </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
         </div>
 
@@ -145,8 +176,25 @@ export default function Profile() {
         <Field label={t('UPI ID (for receiving settlements)')} htmlFor="pUpi" error={errors.upiId}>
           <Input id="pUpi" value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="name@okicici" className="font-mono text-mono-md" invalid={!!errors.upiId} />
         </Field>
-        <button type="button" disabled={saving} onClick={save} className={cx(btnPrimary, 'py-2.5 text-label-md')}>{saving ? 'Saving…' : t('Save Profile Changes')}</button>
+        <div className="flex items-center gap-3">
+          <button type="button" disabled={saving || !dirty} onClick={save} className={cx(btnPrimary, 'flex-1 py-2.5 text-label-md')}>{saving ? 'Saving…' : t('Save Profile Changes')}</button>
+          {dirty && !saving && (
+            <button type="button" onClick={() => { setName(user.name || ''); setUpiId(user.upiId || ''); setErrors({}); }} className={cx(btnSoft, 'px-4 py-2.5 text-label-md')}>{t('Cancel')}</button>
+          )}
+        </div>
+        <p className={cx('font-body text-body-sm -mt-2', dirty ? 'text-pending' : textMuted)} aria-live="polite">{dirty ? t('Unsaved changes') : t('No changes to save')}</p>
       </div>
+
+      <ConfirmDialog
+        open={confirmRemovePhoto}
+        danger
+        title={t('Remove your profile photo?')}
+        body={t('Your initials will be shown instead.')}
+        confirmLabel={t('Remove')}
+        busy={uploading}
+        onCancel={() => setConfirmRemovePhoto(false)}
+        onConfirm={removePhoto}
+      />
 
       <RewardDisplay coins={dashboard.data ? dashboard.data.coins : 0} />
 
@@ -155,21 +203,19 @@ export default function Profile() {
         <label className="min-h-[44px] flex items-center justify-between cursor-pointer">
           <div>
             <p className={cx('font-title text-title-md', textMain)}>{t('Dark Mode')}</p>
-            <p className={cx('font-body text-body-sm', textMuted)}>{t('Use dark editorial theme')}</p>
+            <p className={cx('font-body text-body-sm', textMuted)}>{t('Easier on the eyes at night')}</p>
           </div>
           <input type="checkbox" checked={isDark} onChange={(e) => toggleTheme(e.target.checked)} className="w-5 h-5 rounded text-light-primary focus:ring-light-primary" />
         </label>
-        <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3">
-          <label htmlFor="langSelect" className={cx('font-title text-title-md', textMain)}>{t('Language')}</label>
-          <Select id="langSelect" value={lang} onChange={(e) => { setLang(e.target.value); toast(`Language set to ${e.target.value === 'ta' ? 'தமிழ் (Tamil)' : 'English'}`); }} className="!w-auto !rounded-full px-4 font-label text-label-md">
-            <option value="en">English</option>
-            <option value="ta">தமிழ் (Tamil)</option>
-          </Select>
+        <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+          <p className={cx('font-title text-title-md', textMain)}>{t('Language')}</p>
+          <LanguagePicker />
         </div>
       </div>
 
       {/* Links & Export */}
-      <div className={cx(card, 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant')}>
+      <div className={cx(card, 'overflow-hidden divide-y divide-light-outline-variant dark:divide-dark-outline-variant')}>
+        <InstallButton variant="row" />
         <button type="button" onClick={() => navigate('/reminders')} className="min-h-[44px] w-full p-4 flex items-center justify-between text-left">
           <span className={cx('font-body text-body-md', textMain)}>{t('Reminder Preferences')}</span>
           <ChevronRight size={18} aria-hidden="true" />

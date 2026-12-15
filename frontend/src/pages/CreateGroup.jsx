@@ -116,7 +116,7 @@ export default function CreateGroup() {
           <span className={label}>Group Type</span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {GROUP_TYPES.map((g) => (
-              <button key={g} type="button" aria-pressed={type === g} onClick={() => setType(g)} className={cx('press relative h-20 rounded-2xl overflow-hidden text-left', type === g ? 'ring-[3px] ring-light-primary dark:ring-dark-primary shadow-glow' : 'opacity-80 hover:opacity-100')}>
+              <button key={g} type="button" aria-pressed={type === g} onClick={() => setType(g)} className={cx('press relative h-20 rounded-2xl overflow-hidden text-left', type === g ? 'ring-[3px] ring-light-primary dark:ring-dark-primary' : 'opacity-80 hover:opacity-100')}>
                 <GroupBanner type={g} className="absolute inset-0 w-full h-full" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <span className="absolute bottom-2 left-3 font-headline text-title-md text-white">{g}</span>

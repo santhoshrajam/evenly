@@ -46,7 +46,7 @@ export default function GroupCard({ group, variant = 'row', onTogglePin }) {
       aria-pressed={group.pinned}
       aria-label={group.pinned ? `Unpin ${group.name}` : `Pin ${group.name}`}
       title={group.pinned ? 'Unpin' : 'Pin to top'}
-      className={cx('press w-9 h-9 rounded-full flex items-center justify-center shrink-0', group.pinned ? 'bg-brand text-white shadow-glow' : 'bg-white/90 text-light-on-surface-variant shadow-soft')}
+      className={cx('press w-9 h-9 rounded-full flex items-center justify-center shrink-0', group.pinned ? 'bg-brand text-white' : 'bg-white/90 text-light-on-surface-variant shadow-soft')}
     >
       {group.pinned ? <Pin size={16} className="fill-current" aria-hidden="true" /> : <PinOff size={16} aria-hidden="true" />}
     </button>

@@ -14,7 +14,7 @@ import { usePageMeta } from '../context/PageContext';
 import Avatar from '../components/Avatar';
 import InviteCard from '../components/InviteCard';
 import { GroupBanner } from '../components/Art';
-import Modal from '../components/Modal';
+import Modal, { ConfirmDialog } from '../components/Modal';
 import { Field, Input } from '../components/Form';
 import { EmptyState, ErrorState, PageLoader } from '../components/StateViews';
 import { inr } from '../utils/money';
@@ -29,14 +29,14 @@ const firstName = (u) => {
 };
 
 const CATEGORY_ICON = {
-  'Food & Dining': { icon: UtensilsCrossed, tone: 'bg-[#FFE3EB] text-[#E5374F]' },
-  'Travel & Fuel': { icon: Car, tone: 'bg-[#EEE8FF] text-[#6D3BFF]' },
-  Shopping: { icon: ShoppingBag, tone: 'bg-[#FFEEDD] text-[#E06A12]' },
-  Stay: { icon: BedDouble, tone: 'bg-[#DDF1FF] text-[#1E7FD0]' },
-  Utilities: { icon: Zap, tone: 'bg-[#FFF5CC] text-[#B07A00]' },
-  Entertainment: { icon: Clapperboard, tone: 'bg-[#F3E3FF] text-[#9A2BD6]' },
+  'Food & Dining': { icon: UtensilsCrossed, tone: 'bg-[#F8E8E4] text-[#C0473F]' },
+  'Travel & Fuel': { icon: Car, tone: 'bg-[#E3F2EF] text-[#0F766E]' },
+  Shopping: { icon: ShoppingBag, tone: 'bg-[#F8EEE2] text-[#E06A12]' },
+  Stay: { icon: BedDouble, tone: 'bg-[#E6EEF6] text-[#1E7FD0]' },
+  Utilities: { icon: Zap, tone: 'bg-[#F7F1DC] text-[#B07A00]' },
+  Entertainment: { icon: Clapperboard, tone: 'bg-[#F1ECF5] text-[#6B5383]' },
 };
-const OTHER = { icon: ReceiptText, tone: 'bg-[#E9E6F5] text-[#5B5675]' };
+const OTHER = { icon: ReceiptText, tone: 'bg-[#ECEEF1] text-[#5F6368]' };
 
 /** Expense shown inside the chat timeline, like a GPay bill card */
 function ExpenseBubble({ e, mine, onOpen, onPay, payPaise }) {
@@ -200,7 +200,7 @@ function GroupChat({ data }) {
       </div>
 
       {/* Composer – like GPay: split a bill, settle, or just chat */}
-      <div className="sticky bottom-[84px] z-10 -mx-1 flex flex-col gap-2 rounded-3xl glass bg-light-surface/90 dark:bg-dark-surface/90 p-1.5">
+      <div className="sticky bottom-[84px] z-10 -mx-1 flex flex-col gap-2 rounded-2xl bg-light-surface dark:bg-dark-surface p-1.5">
         <div className="flex gap-2">
           <button type="button" onClick={() => navigate(`/expenses/new?group=${g.id}`)} className={cx(btnPrimary, 'flex-1 py-2.5 text-label-lg inline-flex items-center justify-center gap-1.5')}><Plus size={18} aria-hidden="true" /> Split a bill</button>
           <button type="button" onClick={() => navigate(`/settle?group=${g.id}`)} className={cx(btnSecondary, 'flex-1 py-2.5 text-label-lg inline-flex items-center justify-center gap-1.5')}><ArrowLeftRight size={18} aria-hidden="true" /> Settle up</button>
@@ -224,12 +224,14 @@ export default function GroupDetail() {
   const navigate = useNavigate();
   const { t } = useSettings();
   const toast = useToast();
-  const { data, loading, error, reload, refresh } = useAsync(() => Groups.get(id), [id]);
+  const { data, loading, error, reload, refresh } = useAsync(() => Groups.get(id), [id], { cacheKey: 'group' });
   const [addOpen, setAddOpen] = useState(false);
   const [mName, setMName] = useState('');
   const [mPhone, setMPhone] = useState('');
   const [addErr, setAddErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(null); // member to remove, or 'self' to leave
+  const [removeBusy, setRemoveBusy] = useState(false);
   const tab = params.get('tab') === 'details' ? 'details' : 'chat';
   const g = data && data.group;
   usePageMeta(g ? g.name : t('Group'), g ? `${g.type} · ${data.members.length} members${g.isHost ? ' · You are host' : ''}` : '');
@@ -267,6 +269,27 @@ export default function GroupDetail() {
     return undefined;
   };
 
+  const me = data.members.find((m) => m.isYou);
+  const doRemove = async () => {
+    const leaving = removing === 'self';
+    setRemoveBusy(true);
+    try {
+      await Groups.removeMember(g.id, leaving ? me.id : removing.id);
+      if (leaving) {
+        toast(`You left ${g.name}`);
+        navigate('/groups', { replace: true });
+      } else {
+        toast(`Removed ${removing.name}`);
+        refresh();
+      }
+      setRemoving(null);
+    } catch (e) {
+      toast(errMsg(e));
+    } finally {
+      setRemoveBusy(false);
+    }
+  };
+
   const net = data.myNetPaise;
   const linkRow = 'press min-h-[44px] rounded-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/70 dark:border-dark-outline-variant shadow-card p-3.5 flex items-center justify-between text-left';
   const tabCls = (on) => cx('press min-h-[42px] rounded-full font-label text-label-lg font-bold inline-flex items-center justify-center gap-1.5', on ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high shadow-card text-light-on-surface dark:text-dark-on-surface' : textMuted);
@@ -298,7 +321,7 @@ export default function GroupDetail() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Group sections" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-primary-container/60 dark:bg-dark-surface-container">
+      <div role="tablist" aria-label="Group sections" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container">
         <button type="button" role="tab" aria-selected={tab === 'chat'} onClick={() => setParams({}, { replace: true })} className={tabCls(tab === 'chat')}><MessageCircle size={16} aria-hidden="true" /> Chat</button>
         <button type="button" role="tab" aria-selected={tab === 'details'} onClick={() => setParams({ tab: 'details' }, { replace: true })} className={tabCls(tab === 'details')}><Scale size={16} aria-hidden="true" /> Details</button>
       </div>
@@ -319,6 +342,9 @@ export default function GroupDetail() {
                   <span className={cx('font-label text-label-sm truncate max-w-full', textMain)}>{m.isYou ? 'You' : firstName(m)}</span>
                   {m.role === 'host' && <span className={cx('font-mono text-[10px] leading-none', textMuted)}>HOST</span>}
                   {m.status === 'invited' && <span className={cx('font-mono text-[10px] leading-none', textMuted)}>INVITED</span>}
+                  {g.isHost && !m.isYou && m.role !== 'host' && (
+                    <button type="button" onClick={() => setRemoving(m)} aria-label={`Remove ${m.name}`} className="min-h-[28px] px-1 font-label text-[11px] font-bold text-light-error dark:text-dark-error">{t('Remove')}</button>
+                  )}
                 </div>
               ))}
             </div>
@@ -371,8 +397,22 @@ export default function GroupDetail() {
           <InviteCard group={g} />
           {g.isHost && <p className={cx('font-body text-body-sm text-center', textMuted)}><span className={badge.neutral}>Host</span> You can edit and delete expenses in this group.</p>}
           <button type="button" onClick={() => navigate(`/expenses/new?group=${g.id}`)} className={cx(btnOutline, 'py-3 text-label-md')}>{t('Add Expense')}</button>
+          {!g.isHost && me && (
+            <button type="button" onClick={() => setRemoving('self')} className="min-h-[44px] self-center px-3 font-label text-label-md font-bold text-light-error dark:text-dark-error">{t('Leave group')}</button>
+          )}
         </>
       )}
+
+      <ConfirmDialog
+        open={!!removing}
+        danger
+        title={removing === 'self' ? t('Leave this group?') : `Remove ${removing && removing.name}?`}
+        body={t('Only possible when the balance is settled. Past expenses stay in the group history.')}
+        confirmLabel={removing === 'self' ? t('Leave group') : t('Remove')}
+        busy={removeBusy}
+        onCancel={() => setRemoving(null)}
+        onConfirm={doRemove}
+      />
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add member">
         <Field label="Name" htmlFor="amName"><Input id="amName" value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g., Kavya Nair" /></Field>

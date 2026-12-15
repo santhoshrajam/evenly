@@ -12,7 +12,7 @@ import { badge, card, cx, pageMain, textMain, textMuted } from '../utils/ui';
 export default function Rewards() {
   const { t } = useSettings();
   usePageMeta(t('Rewards'), 'EVENLY coins');
-  const { data, loading, error, reload } = useAsync(() => RewardsApi.get(), []);
+  const { data, loading, error, reload } = useAsync(() => RewardsApi.get(), [], { cacheKey: 'rewards' });
   if (error) return <main className={pageMain}><ErrorState message={error} onRetry={reload} /></main>;
   if (loading && !data) return <PageLoader />;
   return (

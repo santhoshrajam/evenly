@@ -14,19 +14,23 @@ const activity = asyncHandler(async (req, res) => {
   const uid = String(req.user._id);
   const memberships = await GroupMember.find({ user: req.user._id, status: 'active' }).lean();
   const groupIds = memberships.map((m) => m.group);
-  const groups = await Group.find({ _id: { $in: groupIds } }, 'name').lean();
-  const gName = new Map(groups.map((g) => [String(g._id), g.name]));
-  const ledgers = new Map(await Promise.all(groupIds.map(async (g) => [String(g), await getGroupLedger(g)])));
-
   const expenseQueries = memberships.map((m) => ({ group: m.group, ...expenseVisibilityFilter(req.user._id, m.role === 'host') }));
-  const expenses = expenseQueries.length
-    ? await Expense.find({ status: 'active', $or: expenseQueries }).sort({ date: -1, createdAt: -1 }).limit(300).populate('paidBy', 'name avatarPath status').lean()
-    : [];
-  const shares = await ExpenseParticipant.find({ user: req.user._id, expense: { $in: expenses.map((e) => e._id) } }).lean();
+  // Everything below depends only on the memberships, so it is fetched in parallel
+  const [groups, ledgerList, expenses, payments] = await Promise.all([
+    Group.find({ _id: { $in: groupIds } }, 'name').lean(),
+    Promise.all(groupIds.map(async (g) => [String(g), await getGroupLedger(g)])),
+    expenseQueries.length
+      ? Expense.find({ status: 'active', $or: expenseQueries }).sort({ date: -1, createdAt: -1 }).limit(300).populate('paidBy', 'name avatarPath status').lean()
+      : [],
+    Payment.find({ $or: [{ from: req.user._id }, { to: req.user._id }], status: { $nin: ['cancelled', 'failed'] } }).sort({ createdAt: -1 }).limit(200).lean(),
+  ]);
+  const gName = new Map(groups.map((g) => [String(g._id), g.name]));
+  const ledgers = new Map(ledgerList);
+  const [shares, people] = await Promise.all([
+    ExpenseParticipant.find({ user: req.user._id, expense: { $in: expenses.map((e) => e._id) } }).lean(),
+    User.find({ _id: { $in: [...new Set(payments.flatMap((p) => [String(p.from), String(p.to)]))] } }).lean(),
+  ]);
   const shareBy = new Map(shares.map((s) => [String(s.expense), s.amountPaise]));
-
-  const payments = await Payment.find({ $or: [{ from: req.user._id }, { to: req.user._id }], status: { $nin: ['cancelled', 'failed'] } }).sort({ createdAt: -1 }).limit(200).lean();
-  const people = await User.find({ _id: { $in: [...new Set(payments.flatMap((p) => [String(p.from), String(p.to)]))] } }).lean();
   const pName = new Map(people.map((u) => [String(u._id), User.toPublic(u)]));
 
   const items = [

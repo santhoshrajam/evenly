@@ -37,7 +37,7 @@ const userPreferenceSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     theme: { type: String, enum: ['light', 'dark'], default: 'light' },
-    language: { type: String, enum: ['en', 'ta'], default: 'en' },
+    language: { type: String, enum: ['en', 'ta', 'hi'], default: 'en' },
     pinnedGroups: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Group' }],
     pinnedChats: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Chat' }],
     notifications: {

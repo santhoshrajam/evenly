@@ -18,7 +18,7 @@ export default function Chats() {
   const { t } = useSettings();
   const toast = useToast();
   usePageMeta(t('Chats'), 'Group & direct messages');
-  const { data, loading, error, reload, setData, refresh } = useAsync(() => ChatsApi.list(), []);
+  const { data, loading, error, reload, setData, refresh } = useAsync(() => ChatsApi.list(), [], { cacheKey: 'chats' });
   const [picker, setPicker] = useState(null);
 
   const togglePin = async (c) => {

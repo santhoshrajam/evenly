@@ -2,6 +2,7 @@ import { CloudOff, Loader2 } from 'lucide-react';
 import { btnPrimary, card, cx, textMain, textMuted } from '../utils/ui';
 import { useSettings } from '../context/SettingsContext';
 import { AllSettledArt, EmptyExpensesArt, EmptyGroupsArt, NotFoundArt } from './Art';
+import { LogoMark } from './Logo';
 
 const ARTS = { groups: EmptyGroupsArt, expenses: EmptyExpensesArt, settled: AllSettledArt, lost: NotFoundArt };
 
@@ -40,9 +41,9 @@ export function EmptyState({ icon: Icon, art, title, body, children }) {
   return (
     <div className={cx(card, 'p-6 pt-5 text-center flex flex-col items-center gap-2.5 animate-pop-in')}>
       {Art ? (
-        <Art className="w-full max-w-[240px] h-auto animate-float" />
+        <Art className="w-full max-w-[240px] h-auto" />
       ) : Icon && (
-        <div className="w-14 h-14 rounded-2xl bg-brand text-white shadow-glow flex items-center justify-center">
+        <div className="w-14 h-14 rounded-2xl bg-brand text-white flex items-center justify-center">
           <Icon size={26} aria-hidden="true" />
         </div>
       )}
@@ -55,6 +56,16 @@ export function EmptyState({ icon: Icon, art, title, body, children }) {
 
 export function Spinner({ size = 16 }) {
   return <Loader2 size={size} className="animate-spin" aria-hidden="true" />;
+}
+
+/** Full-screen launch view (same as the one in index.html), used while the session is checked */
+export function SplashLoader() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4" role="status" aria-label="Evenly is loading">
+      <LogoMark size={76} />
+      <span className="font-headline text-[28px] font-extrabold tracking-tight text-light-on-surface dark:text-dark-on-surface" data-no-translate>evenly</span>
+    </div>
+  );
 }
 
 export function PageLoader() {

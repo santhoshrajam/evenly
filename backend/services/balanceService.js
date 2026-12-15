@@ -7,19 +7,20 @@ const { computeNetBalances, computePairwise, simplifyDebts } = require('../utils
  * but only returns aggregated numbers – never the private expense details.
  */
 async function getGroupLedger(groupId, { session = null } = {}) {
-  const expenses = await Expense.find({ group: groupId, status: 'active' }, '_id paidBy amountPaise')
-    .session(session)
-    .lean();
+  // Expenses and payments are independent: fetch them together (each query is a round trip to the database)
+  const [expenses, payments] = await Promise.all([
+    Expense.find({ group: groupId, status: 'active' }, '_id paidBy amountPaise').session(session).lean(),
+    Payment.find(
+      { group: groupId, status: { $in: ['confirmed', 'resolved'] } },
+      'from to amountPaise resolvedAmountPaise status'
+    )
+      .session(session)
+      .lean(),
+  ]);
   const ids = expenses.map((e) => e._id);
   const parts = ids.length
     ? await ExpenseParticipant.find({ expense: { $in: ids } }, 'expense user amountPaise').session(session).lean()
     : [];
-  const payments = await Payment.find(
-    { group: groupId, status: { $in: ['confirmed', 'resolved'] } },
-    'from to amountPaise resolvedAmountPaise status'
-  )
-    .session(session)
-    .lean();
 
   const E = expenses.map((e) => ({ id: String(e._id), paidBy: String(e.paidBy), amountPaise: e.amountPaise }));
   const S = parts.map((p) => ({ expenseId: String(p.expense), userId: String(p.user), amountPaise: p.amountPaise }));
@@ -60,8 +61,17 @@ async function userGroupIds(userId) {
 async function getUserOverview(userId) {
   const uid = String(userId);
   const groupIds = await userGroupIds(userId);
-  const groups = await Group.find({ _id: { $in: groupIds } }).lean();
-  const ledgers = await Promise.all(groups.map((g) => getGroupLedger(g._id)));
+  // Groups, their ledgers and in-flight payments don't depend on each other: load them in parallel
+  const [groups, ledgerList, inflight] = await Promise.all([
+    Group.find({ _id: { $in: groupIds } }).lean(),
+    Promise.all(groupIds.map((id) => getGroupLedger(id).then((L) => [String(id), L]))),
+    Payment.find({
+      $or: [{ from: userId }, { to: userId }],
+      status: { $in: ['initiated', 'awaiting_confirmation', 'disputed'] },
+    }).lean(),
+  ]);
+  const ledgerBy = new Map(ledgerList);
+  const ledgers = groups.map((g) => ledgerBy.get(String(g._id)));
 
   const edges = [];
   const perGroup = [];
@@ -80,11 +90,7 @@ async function getUserOverview(userId) {
     });
   });
 
-  // payments still in flight that involve me
-  const inflight = await Payment.find({
-    $or: [{ from: userId }, { to: userId }],
-    status: { $in: ['initiated', 'awaiting_confirmation', 'disputed'] },
-  }).lean();
+  // payments still in flight that involve me (loaded above)
   const awaiting = inflight.filter((p) => p.status === 'awaiting_confirmation');
 
   // attach names

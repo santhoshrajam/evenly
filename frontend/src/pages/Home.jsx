@@ -1,28 +1,28 @@
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Banknote, BedDouble, Car, ChevronRight, Clapperboard, Coins, History,
-  BellRing, Link2, Pin, PinOff, Plus, ReceiptText, ShoppingBag, Sparkles, UserPlus, UtensilsCrossed, Zap,
+  BellRing, Link2, Pin, PinOff, Plus, ReceiptText, ShoppingBag, Sparkles, UserPlus, UtensilsCrossed, Wallet, Zap,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { Activity as ActivityApi, Groups, errMsg } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { inr } from '../utils/money';
-import { cardLg, cx, textMain, textMuted } from '../utils/ui';
+import { card, cardLg, cx, textMain, textMuted } from '../utils/ui';
 import Avatar from '../components/Avatar';
-import { GroupBanner, WalletArt } from '../components/Art';
+import { GroupBanner } from '../components/Art';
 import { ErrorState, Skeleton } from '../components/StateViews';
 
 const CATEGORY_ICON = {
-  'Food & Dining': { icon: UtensilsCrossed, tone: 'bg-[#FFE3EB] text-[#E5374F]' },
-  'Travel & Fuel': { icon: Car, tone: 'bg-[#EEE8FF] text-[#6D3BFF]' },
-  Shopping: { icon: ShoppingBag, tone: 'bg-[#FFEEDD] text-[#E06A12]' },
-  Stay: { icon: BedDouble, tone: 'bg-[#DDF1FF] text-[#1E7FD0]' },
-  Utilities: { icon: Zap, tone: 'bg-[#FFF5CC] text-[#B07A00]' },
-  Entertainment: { icon: Clapperboard, tone: 'bg-[#F3E3FF] text-[#9A2BD6]' },
+  'Food & Dining': { icon: UtensilsCrossed, tone: 'bg-[#FCEDEA] text-[#B5473A] dark:bg-[#3a2420] dark:text-[#f0a596]' },
+  'Travel & Fuel': { icon: Car, tone: 'bg-[#E8F0FA] text-[#35618F] dark:bg-[#1e2a38] dark:text-[#9cbde0]' },
+  Shopping: { icon: ShoppingBag, tone: 'bg-[#FDF1E1] text-[#A15C12] dark:bg-[#3a2a14] dark:text-[#f0b46a]' },
+  Stay: { icon: BedDouble, tone: 'bg-[#E9F3F2] text-[#2F6F69] dark:bg-[#1c3330] dark:text-[#8fd0c7]' },
+  Utilities: { icon: Zap, tone: 'bg-[#F7F2DE] text-[#8A6D12] dark:bg-[#34301a] dark:text-[#e0c56a]' },
+  Entertainment: { icon: Clapperboard, tone: 'bg-[#F1ECF5] text-[#6B5383] dark:bg-[#2c2533] dark:text-[#c2acd8]' },
 };
-const OTHER = { icon: ReceiptText, tone: 'bg-[#E9E6F5] text-[#5B5675]' };
-const PAYMENT = { icon: ArrowLeftRight, tone: 'bg-[#D9F8EA] text-[#0E9F6E]' };
+const OTHER = { icon: ReceiptText, tone: 'bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant' };
+const PAYMENT = { icon: ArrowLeftRight, tone: 'bg-success-container text-success dark:bg-[#18301f] dark:text-[#7fd39a]' };
 
 /** One group shown as a big picture card */
 function GroupCover({ group, onTogglePin }) {
@@ -35,8 +35,8 @@ function GroupCover({ group, onTogglePin }) {
     : <span className={textMuted}>{t('Settled')} ✓</span>;
   const faces = group.memberPreview || [];
   return (
-    <div role="button" tabIndex={0} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())} className={cx(cardLg, 'press overflow-hidden cursor-pointer hover:-translate-y-0.5')}>
-      <div className="relative h-32">
+    <div role="button" tabIndex={0} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())} className={cx(cardLg, 'press overflow-hidden cursor-pointer hover:border-light-outline dark:hover:border-dark-outline')}>
+      <div className="relative h-28">
         {group.coverImageUrl ? <img src={group.coverImageUrl} alt="" className="w-full h-full object-cover" /> : <GroupBanner type={group.type} className="w-full h-full" />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
         <div className="absolute top-3 left-3 flex items-center rounded-full bg-white/90 shadow-soft pr-3.5">
@@ -45,13 +45,13 @@ function GroupCover({ group, onTogglePin }) {
             onClick={(e) => { e.stopPropagation(); onTogglePin(group); }}
             aria-pressed={group.pinned}
             aria-label={group.pinned ? `Unpin ${group.name}` : `Pin ${group.name}`}
-            className={cx('press w-9 h-9 rounded-full flex items-center justify-center', group.pinned ? 'bg-brand text-white' : 'text-light-on-surface-variant')}
+            className={cx('press w-9 h-9 rounded-full flex items-center justify-center', group.pinned ? 'text-light-primary' : 'text-light-on-surface-variant')}
           >
             {group.pinned ? <Pin size={16} className="fill-current" aria-hidden="true" /> : <PinOff size={16} aria-hidden="true" />}
           </button>
           <span className="font-label text-label-md font-bold text-light-on-surface pl-1">{group.type || 'Group'}</span>
         </div>
-        <h3 className="absolute bottom-3 left-4 right-4 font-headline text-headline-lg text-white truncate drop-shadow">{group.name}</h3>
+        <h3 className="absolute bottom-3 left-4 right-4 font-headline text-title-lg font-bold text-white truncate drop-shadow">{group.name}</h3>
       </div>
       <div className="px-4 py-3 flex items-center justify-between gap-3">
         <div className="min-w-0 flex items-center gap-2.5">
@@ -74,8 +74,8 @@ function ActivityRow({ item }) {
   const sub = isExpense ? `Paid by ${item.paidByYou ? 'you' : (item.paidBy && item.paidBy.name) || 'someone'} · ${item.groupName}` : `Settlement · ${item.groupName}`;
   const go = () => (isExpense ? navigate(`/expenses/${item.id}`) : navigate('/balances'));
   return (
-    <button type="button" onClick={go} className={cx(cardLg, 'press w-full min-h-[44px] p-3.5 flex items-center gap-3 text-left hover:-translate-y-0.5')}>
-      <span className={cx('w-12 h-12 rounded-full flex items-center justify-center shrink-0', look.tone)}><Icon size={22} aria-hidden="true" /></span>
+    <button type="button" onClick={go} className={cx(card, 'press cv-auto w-full min-h-[44px] p-3.5 flex items-center gap-3 text-left hover:border-light-outline dark:hover:border-dark-outline')}>
+      <span className={cx('w-11 h-11 rounded-xl flex items-center justify-center shrink-0', look.tone)}><Icon size={20} aria-hidden="true" /></span>
       <span className="min-w-0 flex-1">
         <span className={cx('block font-title text-title-md truncate', textMain)}>{title}</span>
         <span className={cx('block font-body text-body-sm truncate', textMuted)}>{sub}</span>
@@ -105,7 +105,7 @@ function SectionHead({ title, onSeeAll }) {
   const { t } = useSettings();
   return (
     <div className="flex items-center justify-between">
-      <h2 className={cx('font-headline text-headline-md', textMain)}>{title}</h2>
+      <h2 className={cx('font-headline text-title-lg font-bold', textMain)}>{title}</h2>
       <button type="button" onClick={onSeeAll} className="min-h-[44px] px-1 inline-flex items-center gap-1 font-label text-label-lg font-bold text-light-primary dark:text-dark-primary hover:underline">
         {t('See all')} <ArrowRight size={16} aria-hidden="true" />
       </button>
@@ -121,7 +121,7 @@ export default function Home() {
   const navigate = useNavigate();
   const { data, loading, error, reload, refresh } = dashboard;
   const tip = TIPS[new Date().getDate() % TIPS.length];
-  const activity = useAsync(() => ActivityApi.list(), []);
+  const activity = useAsync(() => ActivityApi.list(), [], { cacheKey: 'activity' });
 
   const togglePin = async (g) => {
     try {
@@ -139,59 +139,61 @@ export default function Home() {
   const owe = data ? data.owePaise : 0;
   const owed = data ? data.owedPaise : 0;
   const pending = data ? data.pendingCount : 0;
-  const headline = net < 0 ? `${t('You owe')} ${inr(-net)}` : net > 0 ? `${t("You're owed")} ${inr(net)}` : t('All settled up');
+  const headline = net < 0 ? `You owe ${inr(-net)}` : net > 0 ? `You're owed ${inr(net)}` : t('All settled up');
   const recent = activity.data ? activity.data.items.slice(0, 4) : [];
 
   return (
-    <main className="flex-1 px-page-margin pt-4 pb-6 flex flex-col gap-4">
+    <main className="flex-1 px-4 sm:px-page-margin pt-4 pb-6 flex flex-col gap-5">
       {/* Greeting */}
-      <section className="flex flex-col gap-1 animate-pop-in">
+      <section className="flex flex-col gap-0.5">
         <p className={cx('font-body text-body-md', textMuted)}>{t(greeting())} 👋</p>
-        <h2 className="font-display text-[26px] leading-tight font-extrabold text-brand">{t('Split bills. We remind your friends, not you.')}</h2>
+        <h2 className={cx('font-headline text-[22px] leading-snug font-bold', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
       </section>
 
-      {/* Net Balance – gradient hero */}
-      <section data-tour="balance" className="sheen neon-hero relative overflow-hidden rounded-3xl bg-hero p-5 flex flex-col gap-4 animate-pop-in">
-        <div aria-hidden="true" className="absolute -left-10 -bottom-16 w-56 h-56 rounded-full bg-[#ff8a3d]/25 blur-2xl" />
-        <div aria-hidden="true" className="absolute -right-8 -top-10 w-48 h-48 rounded-full bg-white/10" />
-        <WalletArt className="absolute right-2 top-3 w-28 h-auto sm:w-32 animate-float pointer-events-none" />
-        <div className="relative pr-24 flex flex-col gap-2 items-start">
-          <p className="font-label text-label-lg text-white/85">{t('Your net balance')}</p>
-          {loading && !data ? (
-            <div className="h-10 w-44 rounded-lg bg-white/20 animate-pulse" />
-          ) : (
-            <p className="font-display text-display-lg-mobile text-white tabular-nums">{headline}</p>
-          )}
-          {data && (
-            <button type="button" data-tour="pending" onClick={() => navigate('/balances')} className="press min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/25 border border-white/25 glass text-white font-label text-label-md font-bold">
-              {pending} {t(pending === 1 ? 'pending settlement' : 'pending settlements')} <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          )}
+      {/* Net balance */}
+      <section data-tour="balance" className="relative overflow-hidden rounded-2xl bg-hero p-5 flex flex-col gap-4 text-white">
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="min-w-0 flex flex-col gap-1.5 items-start">
+            <p className="font-label text-label-md uppercase tracking-wider text-white/70">{t('Your net balance')}</p>
+            {loading && !data ? (
+              <div className="h-9 w-44 rounded-lg bg-white/15 animate-pulse" />
+            ) : (
+              <p className="font-display text-display-lg-mobile tabular-nums">{headline}</p>
+            )}
+            {data && (
+              <button type="button" data-tour="pending" onClick={() => navigate('/balances')} className="press mt-1 min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white/90 font-label text-label-md">
+                {`${pending} ${pending === 1 ? 'pending settlement' : 'pending settlements'}`} <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <span className="mr-3 w-14 h-14 rounded-2xl bg-white/10 ring-1 ring-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
+            <Wallet size={28} strokeWidth={1.8} />
+          </span>
         </div>
-        <div className="relative grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => navigate('/balances')} className="press neon-tile neon-tile-owe min-h-[44px] rounded-2xl p-3 sm:p-4 flex items-center gap-3 text-left">
-            <span className="w-11 h-11 rounded-full bg-white/90 text-[#D81E3F] flex items-center justify-center shrink-0 shadow-soft"><ArrowUp size={20} aria-hidden="true" /></span>
+        <div className="relative grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => navigate('/balances')} className="press neon-tile min-h-[44px] rounded-xl p-3 flex items-center gap-3 text-left">
+            <span className="w-9 h-9 rounded-full bg-white text-light-error flex items-center justify-center shrink-0"><ArrowUp size={18} aria-hidden="true" /></span>
             <span className="min-w-0">
-              <span className="block font-body text-body-sm text-white/80">{t('You owe')}</span>
-              <span className="block font-headline text-headline-md text-white tabular-nums truncate">{inr(owe)}</span>
+              <span className="block font-body text-body-sm text-white/75">{t('You owe')}</span>
+              <span className="block font-title text-title-lg font-bold tabular-nums truncate">{inr(owe)}</span>
             </span>
           </button>
-          <button type="button" onClick={() => navigate('/balances')} className="press neon-tile neon-tile-owed min-h-[44px] rounded-2xl p-3 sm:p-4 flex items-center gap-3 text-left">
-            <span className="w-11 h-11 rounded-full bg-white/90 text-[#0B8A5C] flex items-center justify-center shrink-0 shadow-soft"><ArrowDown size={20} aria-hidden="true" /></span>
+          <button type="button" onClick={() => navigate('/balances')} className="press neon-tile min-h-[44px] rounded-xl p-3 flex items-center gap-3 text-left">
+            <span className="w-9 h-9 rounded-full bg-white text-success flex items-center justify-center shrink-0"><ArrowDown size={18} aria-hidden="true" /></span>
             <span className="min-w-0">
-              <span className="block font-body text-body-sm text-white/80">{t('Owed to you')}</span>
-              <span className="block font-headline text-headline-md text-white tabular-nums truncate">{inr(owed)}</span>
+              <span className="block font-body text-body-sm text-white/75">{t('Owed to you')}</span>
+              <span className="block font-title text-title-lg font-bold tabular-nums truncate">{inr(owed)}</span>
             </span>
           </button>
         </div>
-        <button type="button" onClick={() => navigate(owe > 0 ? '/settle' : '/balances')} className="relative press min-h-[50px] w-full rounded-2xl bg-white/90 text-light-primary font-label text-title-md font-extrabold shadow-[0_8px_24px_-8px_rgba(255,79,123,0.6)] ring-1 ring-white/60 hover:bg-white">
-          {owe > 0 ? `${t('Settle')} ${inr(owe)} ${t('now')}` : owed > 0 ? t('Remind friends to pay') : t('View balances')}
+        <button type="button" onClick={() => navigate(owe > 0 ? '/settle' : '/balances')} className="relative press min-h-[46px] w-full rounded-xl bg-white text-[#0d5f58] font-label text-title-md font-bold hover:bg-white/95">
+          {owe > 0 ? `Settle ${inr(owe)} now` : owed > 0 ? t('Remind friends to pay') : t('View balances')}
         </button>
       </section>
 
       {/* Daily tip */}
       <section className={cx(cardLg, 'px-4 py-3 flex items-center gap-3')}>
-        <span className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shrink-0 shadow-glow"><Sparkles size={17} aria-hidden="true" /></span>
+        <span className="w-9 h-9 rounded-xl bg-brand-soft text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0"><Sparkles size={17} aria-hidden="true" /></span>
         <p className={cx('font-body text-body-md', textMain)}>{t(tip)}</p>
       </section>
 
@@ -201,9 +203,9 @@ export default function Home() {
           <h2 id="howItWorks" className={cx('font-headline text-headline-md', textMain)}>How EVENLY works</h2>
           <ol className="flex flex-col gap-2.5">
             {[
-              { icon: ReceiptText, tone: 'bg-[#EEE8FF] text-[#6D3BFF]', head: 'You pay, then log the bill', sub: 'Takes 30 seconds, right at the table.' },
-              { icon: Link2, tone: 'bg-[#FFE3EB] text-[#E5374F]', head: 'Each friend sees only their share', sub: 'They pay you back through any UPI app.' },
-              { icon: BellRing, tone: 'bg-[#D9F8EA] text-[#0E9F6E]', head: 'EVENLY reminds them, not you', sub: 'Private nudges, never in the group chat.' },
+              { icon: ReceiptText, tone: 'bg-light-primary-container text-light-primary dark:bg-dark-primary-container dark:text-dark-primary', head: 'You pay, then log the bill', sub: 'Takes 30 seconds, right at the table.' },
+              { icon: Link2, tone: 'bg-light-primary-container text-light-primary dark:bg-dark-primary-container dark:text-dark-primary', head: 'Each friend sees only their share', sub: 'They pay you back through any UPI app.' },
+              { icon: BellRing, tone: 'bg-light-primary-container text-light-primary dark:bg-dark-primary-container dark:text-dark-primary', head: 'EVENLY reminds them, not you', sub: 'Private nudges, never in the group chat.' },
             ].map((s, i) => (
               <li key={s.head} className="flex items-center gap-3">
                 <span className={cx('w-10 h-10 rounded-full flex items-center justify-center shrink-0', s.tone)}><s.icon size={19} aria-hidden="true" /></span>
@@ -214,23 +216,23 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => navigate('/groups/new')} className="press min-h-[48px] w-full rounded-2xl bg-brand text-white font-label text-title-md font-extrabold shadow-glow">
+          <button type="button" onClick={() => navigate('/groups/new')} className="press min-h-[48px] w-full rounded-xl bg-brand text-white font-label text-title-md font-bold">
             Start: create your first group
           </button>
         </section>
       )}
 
       {/* Quick Actions – colourful tiles */}
-      <section className="grid grid-cols-4 gap-2.5">
+      <section className="grid grid-cols-4 gap-2">
         {[
-          { tour: 'add-expense', to: '/expenses/new', icon: ReceiptText, label: t('Add Expense'), tone: 'bg-[#6D3BFF]' },
-          { tour: 'settle', to: '/balances', icon: Banknote, label: t('Settle Up'), tone: 'bg-[#0E9F6E]' },
-          { tour: 'create-group', to: '/groups/new', icon: UserPlus, label: t('Create Group'), tone: 'bg-[#FF4F7B]' },
-          { tour: undefined, to: '/activity', icon: History, label: t('View Activity'), tone: 'bg-[#FF8A3D]' },
+          { tour: 'add-expense', to: '/expenses/new', icon: ReceiptText, label: t('Add Expense') },
+          { tour: 'settle', to: '/balances', icon: Banknote, label: t('Settle Up') },
+          { tour: 'create-group', to: '/groups/new', icon: UserPlus, label: t('Create Group') },
+          { tour: undefined, to: '/activity', icon: History, label: t('View Activity') },
         ].map((a) => (
-          <button key={a.label} type="button" data-tour={a.tour} onClick={() => navigate(a.to)} className={cx(cardLg, 'press min-h-[44px] px-1.5 py-3.5 flex flex-col items-center gap-2 text-center hover:-translate-y-0.5')}>
-            <span className={cx('w-12 h-12 rounded-2xl text-white flex items-center justify-center shadow-soft', a.tone)}><a.icon size={22} aria-hidden="true" /></span>
-            <span className={cx('font-label text-[12.5px] leading-tight font-bold', textMain)}>{a.label}</span>
+          <button key={a.label} type="button" data-tour={a.tour} onClick={() => navigate(a.to)} className="press min-h-[44px] px-1 py-1 flex flex-col items-center gap-2 text-center group">
+            <span className="w-14 h-14 rounded-2xl glass-card text-light-primary dark:text-dark-primary flex items-center justify-center group-hover:bg-light-primary-container dark:group-hover:bg-dark-primary-container"><a.icon size={22} aria-hidden="true" /></span>
+            <span className={cx('font-label text-[12.5px] leading-tight font-semibold', textMain)}>{a.label}</span>
           </button>
         ))}
       </section>
@@ -238,7 +240,7 @@ export default function Home() {
       {/* Evenly Smart + Rewards */}
       <section className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5">
         <button type="button" data-tour="smart" onClick={() => navigate('/expenses/new?scan=1')} className="press min-h-[44px] rounded-2xl glass-card p-3.5 flex items-center gap-3 text-left">
-          <span className="w-12 h-12 rounded-2xl bg-brand text-white shadow-glow flex items-center justify-center shrink-0"><Sparkles size={22} aria-hidden="true" /></span>
+          <span className="w-11 h-11 rounded-xl bg-brand-soft text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0"><Sparkles size={20} aria-hidden="true" /></span>
           <span className="min-w-0 flex-1">
             <span className={cx('block font-title text-title-md', textMain)}>{t('Evenly Smart')}</span>
             <span className={cx('block font-body text-body-sm truncate', textMuted)}>{t('Scan bill to auto-fill & split.')}</span>
@@ -246,7 +248,7 @@ export default function Home() {
           <ChevronRight size={18} className={textMuted} aria-hidden="true" />
         </button>
         <button type="button" data-tour="rewards" onClick={() => navigate('/rewards')} className="press min-h-[44px] rounded-2xl glass-card p-3.5 flex items-center gap-3 text-left">
-          <span className="w-12 h-12 rounded-2xl bg-[#FFE89A] text-[#9A6A00] flex items-center justify-center shrink-0"><Coins size={22} aria-hidden="true" /></span>
+          <span className="w-11 h-11 rounded-xl bg-[#FDF1E1] text-[#B45309] dark:bg-[#3a2a14] dark:text-[#f0b46a] flex items-center justify-center shrink-0"><Coins size={20} aria-hidden="true" /></span>
           <span className="min-w-0 flex-1">
             <span className={cx('block font-title text-title-md', textMain)}>{t('Rewards')}</span>
             <span className={cx('block font-body text-body-sm tabular-nums', textMuted)}>{data ? data.coins : 0} coins</span>
@@ -260,8 +262,8 @@ export default function Home() {
         <SectionHead title={t('Your Groups')} onSeeAll={() => navigate('/groups')} />
         {loading && !data && <Skeleton rows={2} />}
         {data && data.groups.slice(0, 2).map((g) => <GroupCover key={g.id} group={g} onTogglePin={togglePin} />)}
-        <button type="button" onClick={() => navigate('/groups/new')} className="press min-h-[64px] w-full rounded-2xl border-2 border-dashed border-light-primary/40 dark:border-dark-primary/50 glass-soft flex items-center justify-center gap-3 font-label text-title-md font-bold text-light-primary dark:text-dark-primary hover:bg-light-primary-container/70">
-          <span className="w-10 h-10 rounded-full bg-light-primary text-white dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center shadow-glow"><Plus size={22} aria-hidden="true" /></span>
+        <button type="button" onClick={() => navigate('/groups/new')} className="press min-h-[56px] w-full rounded-2xl border border-dashed border-light-outline dark:border-dark-outline flex items-center justify-center gap-2.5 font-label text-title-md font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary-container/60 dark:hover:bg-dark-primary-container/40">
+          <Plus size={20} aria-hidden="true" />
           {t('Create new group')}
         </button>
       </section>

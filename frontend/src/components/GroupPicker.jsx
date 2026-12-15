@@ -7,7 +7,7 @@ import { chipActive, chipIdle } from '../utils/ui';
 /** Group chips that keep the selection in ?group= (used by Tracker and Settlement Summary) */
 export function useSelectedGroup() {
   const [params, setParams] = useSearchParams();
-  const groups = useAsync(() => Groups.list(), [], { live: false });
+  const groups = useAsync(() => Groups.list(), [], { live: false, cacheKey: 'groups' });
   const selected = params.get('group');
   useEffect(() => {
     if (!selected && groups.data && groups.data.groups[0]) setParams({ group: groups.data.groups[0].id }, { replace: true });

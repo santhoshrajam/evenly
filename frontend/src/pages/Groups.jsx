@@ -13,7 +13,7 @@ export default function Groups() {
   const navigate = useNavigate();
   const { t } = useSettings();
   const toast = useToast();
-  const { data, loading, error, reload, refresh, setData } = useAsync(() => GroupsApi.list(), []);
+  const { data, loading, error, reload, refresh, setData } = useAsync(() => GroupsApi.list(), [], { cacheKey: 'groups' });
 
   const togglePin = async (g) => {
     // optimistic: move it immediately, then re-sync with the server's order

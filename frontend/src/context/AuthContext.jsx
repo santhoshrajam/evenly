@@ -1,20 +1,33 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Auth, Users, setUnauthorizedHandler, tokenStore } from '../services/api';
 import { useSettings } from './SettingsContext';
+import { clearDataCache } from '../hooks/useAsync';
 
 const AuthContext = createContext(null);
 
+/* The signed-in user is cached on this device so the app opens instantly; it is refreshed from the server right after. */
+const USER_KEY = 'evenly-user';
+const cachedUser = () => {
+  try { return tokenStore.get() ? JSON.parse(localStorage.getItem(USER_KEY) || 'null') : null; } catch (e) { return null; }
+};
+const saveUser = (u) => {
+  try { if (u) localStorage.setItem(USER_KEY, JSON.stringify(u)); else localStorage.removeItem(USER_KEY); } catch (e) { /* ignore */ }
+};
+
 export function AuthProvider({ children }) {
   const { applyServerPrefs } = useSettings();
-  const [user, setUser] = useState(null);
-  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState(cachedUser);
+  const [ready, setReady] = useState(() => !!cachedUser());
   const [replayTutorial, setReplayTutorial] = useState(false);
   const [replayTour, setReplayTour] = useState(false);
 
   const logout = useCallback(() => {
     tokenStore.clear();
+    clearDataCache();
     setUser(null);
   }, []);
+
+  useEffect(() => { saveUser(user); }, [user]);
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
@@ -28,7 +41,11 @@ export function AuthProvider({ children }) {
         // Keep the light/dark mode already on screen (saved on this device) so the app never flips theme on open
         applyServerPrefs(r.preferences, { keepLocalTheme: true });
       })
-      .catch(() => tokenStore.clear())
+      .catch((e) => {
+        // Only a rejected session signs the person out; a slow or offline network keeps the cached user
+        if (e && e.response && e.response.status === 401) { tokenStore.clear(); setUser(null); }
+        else if (!cachedUser()) tokenStore.clear();
+      })
       .finally(() => setReady(true));
   }, [logout, applyServerPrefs]);
 

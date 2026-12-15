@@ -7,7 +7,7 @@ export default function BalanceCard({ owePaise, owedPaise, onClick, variant = 't
   const { t } = useSettings();
   const Tile = onClick ? 'button' : 'div';
   if (variant === 'hero') {
-    const heroTile = 'press min-h-[44px] text-left rounded-2xl bg-white/15 hover:bg-white/20 border border-white/20 p-3 glass';
+    const heroTile = 'press min-h-[44px] text-left rounded-2xl bg-white/15 hover:bg-white/20 border border-white/20 p-3';
     return (
       <div className="grid grid-cols-2 gap-3">
         <Tile type={onClick ? 'button' : undefined} onClick={onClick} className={heroTile}>

@@ -8,6 +8,7 @@ const { requireMember, requireHost, activeMemberIds, expenseVisibilityFilter, ca
 const { sniff, saveBuffer, removeStored, resolveStored } = require('../services/fileStorage');
 const rewardService = require('../services/rewardService');
 const { notify } = require('../services/notificationService');
+const { getGroupLedger, outstandingBetween } = require('../services/balanceService');
 
 const CATEGORIES = ['Food & Dining', 'Travel & Fuel', 'Shopping', 'Stay', 'Utilities', 'Entertainment', 'Other'];
 
@@ -64,11 +65,20 @@ async function loadVisibleExpense(expenseId, userId) {
 
 async function serialize(exp, viewerId, isHost) {
   const parts = await ExpenseParticipant.find({ expense: exp._id }).populate('user').lean();
-  const [paidBy, createdBy, group] = await Promise.all([
+  const viewer = String(viewerId);
+  const viewerShare = (parts.find((p) => String(p.user && p.user._id) === viewer) || {}).amountPaise || 0;
+  const owesPayer = exp.status === 'active' && viewerShare > 0 && String(exp.paidBy) !== viewer;
+  const [paidBy, createdBy, group, ledger] = await Promise.all([
     User.findById(exp.paidBy).lean(),
     User.findById(exp.createdBy).lean(),
     Group.findById(exp.group, 'name').lean(),
+    owesPayer ? getGroupLedger(exp.group) : null,
   ]);
+  // "Pay" button on the expense: what the viewer still owes the payer in this group, at most their share of this bill
+  const outstanding = ledger ? outstandingBetween(ledger, viewer, String(exp.paidBy)) : 0;
+  const payAction = owesPayer && outstanding > 0
+    ? { groupId: String(exp.group), toUserId: String(exp.paidBy), amountPaise: Math.min(viewerShare, outstanding) }
+    : null;
   return {
     id: String(exp._id),
     groupId: String(exp.group),
@@ -88,6 +98,8 @@ async function serialize(exp, viewerId, isHost) {
     mySharePaise: (parts.find((p) => String(p.user && p.user._id) === String(viewerId)) || {}).amountPaise || 0,
     attachments: (exp.attachments || []).map((a) => ({ id: String(a._id), originalName: a.originalName, mimeType: a.mimeType, size: a.size, uploadedAt: a.uploadedAt })),
     canEdit: isHost && exp.status === 'active',
+    payAction,
+    shareSettled: owesPayer && outstanding <= 0,
     correctionOf: exp.correctionOf ? String(exp.correctionOf) : null,
     correctedBy: exp.correctedBy ? String(exp.correctedBy) : null,
     deleteReason: exp.deleteReason || null,

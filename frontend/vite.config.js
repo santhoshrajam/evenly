@@ -13,6 +13,17 @@ const toApi = (extra = {}) => ({
 // so the browser talks to a single origin (no CORS issues, cookies/headers just work).
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change rarely: separate files stay cached in the browser between app updates
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          net: ['axios', 'socket.io-client'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     allowedHosts: true, // allow opening the dev server through a temporary share link (tunnel)

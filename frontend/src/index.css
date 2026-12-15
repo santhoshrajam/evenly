@@ -7,31 +7,20 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    background-color: #f4f1ff;
-    background-image:
-      radial-gradient(640px 420px at 100% -5%, rgba(255, 79, 123, 0.22), transparent 62%),
-      radial-gradient(720px 520px at -15% 8%, rgba(109, 59, 255, 0.26), transparent 62%),
-      radial-gradient(620px 460px at 60% 105%, rgba(255, 138, 61, 0.16), transparent 62%),
-      radial-gradient(520px 420px at -10% 85%, rgba(56, 189, 248, 0.14), transparent 62%);
-    background-attachment: fixed;
+    background-color: #f6f7f8;
   }
   .dark body {
-    background-color: #0b0918;
-    background-image:
-      radial-gradient(640px 420px at 100% -5%, rgba(255, 79, 123, 0.20), transparent 62%),
-      radial-gradient(720px 520px at -15% 8%, rgba(109, 59, 255, 0.34), transparent 62%),
-      radial-gradient(620px 460px at 60% 105%, rgba(255, 138, 61, 0.12), transparent 62%),
-      radial-gradient(520px 420px at -10% 85%, rgba(56, 189, 248, 0.10), transparent 62%);
+    background-color: #121416;
   }
   [hidden] {
     display: none !important;
   }
   :focus-visible {
-    outline: 2px solid #6d3bff;
+    outline: 2px solid #0f766e;
     outline-offset: 2px;
   }
   .dark :focus-visible {
-    outline-color: #a98bff;
+    outline-color: #5ebfaf;
   }
   input[type='number']::-webkit-outer-spin-button,
   input[type='number']::-webkit-inner-spin-button {
@@ -50,10 +39,10 @@
   input:-webkit-autofill:focus,
   textarea:-webkit-autofill,
   select:-webkit-autofill {
-    -webkit-text-fill-color: #17132b;
-    caret-color: #17132b;
-    -webkit-box-shadow: 0 0 0 1000px #f3f0fc inset;
-    box-shadow: 0 0 0 1000px #f3f0fc inset;
+    -webkit-text-fill-color: #1c1d1f;
+    caret-color: #1c1d1f;
+    -webkit-box-shadow: 0 0 0 1000px #f3f4f6 inset;
+    box-shadow: 0 0 0 1000px #f3f4f6 inset;
     transition: background-color 99999s ease-out 0s;
   }
   .dark input:-webkit-autofill,
@@ -61,122 +50,97 @@
   .dark input:-webkit-autofill:focus,
   .dark textarea:-webkit-autofill,
   .dark select:-webkit-autofill {
-    -webkit-text-fill-color: #ece9f8;
-    caret-color: #ece9f8;
-    -webkit-box-shadow: 0 0 0 1000px #1d1835 inset;
-    box-shadow: 0 0 0 1000px #1d1835 inset;
+    -webkit-text-fill-color: #e8eaed;
+    caret-color: #e8eaed;
+    -webkit-box-shadow: 0 0 0 1000px #1e2124 inset;
+    box-shadow: 0 0 0 1000px #1e2124 inset;
   }
   ::selection {
-    background: rgba(109, 59, 255, 0.22);
+    background: rgba(15, 118, 110, 0.18);
   }
 }
 
 @layer utilities {
-  /* Brand gradient: violet → pink → orange */
+  /*
+   * Calm, flat look (no neon, no blur): one teal brand colour, white cards with a hairline border.
+   * Blur (backdrop-filter), fixed background gradients and endless animations were removed because
+   * they made every scroll and screen change slow, especially on Android phones.
+   */
   .bg-brand {
-    background-image: linear-gradient(120deg, #6d3bff 0%, #b03bff 45%, #ff4f7b 80%, #ff8a3d 100%);
+    background-color: #0f766e;
+  }
+  .dark .bg-brand {
+    background-color: #1f8a7f;
   }
   .bg-brand-soft {
-    background-image: linear-gradient(120deg, rgba(109, 59, 255, 0.12), rgba(255, 79, 123, 0.10) 60%, rgba(255, 138, 61, 0.10));
+    background-color: #e3f2ef;
   }
+  .dark .bg-brand-soft {
+    background-color: #173a36;
+  }
+  /* Balance card: deep teal, flat */
   .bg-hero {
-    background-image:
-      radial-gradient(120% 140% at 100% 0%, rgba(255, 138, 61, 0.55), transparent 45%),
-      radial-gradient(120% 120% at 0% 100%, rgba(255, 79, 123, 0.55), transparent 50%),
-      linear-gradient(135deg, #4d1fe0 0%, #6d3bff 45%, #9b3bff 100%);
+    background-color: #0d5f58;
+  }
+  .dark .bg-hero {
+    background-color: #134e48;
   }
   .text-brand {
-    background-image: linear-gradient(100deg, #6d3bff, #ff4f7b 70%, #ff8a3d);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: #1c1d1f;
   }
   .dark .text-brand {
-    background-image: linear-gradient(100deg, #b9a1ff, #ff8fad 70%, #ffb27a);
+    color: #e8eaed;
   }
   .glass {
-    backdrop-filter: saturate(180%) blur(14px);
-    -webkit-backdrop-filter: saturate(180%) blur(14px);
   }
-  /* Neon glass: frosted surface, thin blue-violet edge and a purple glow along the bottom */
   .glass-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.6));
-    border: 1px solid rgba(109, 59, 255, 0.20);
-    box-shadow:
-      inset 0 -12px 20px -14px rgba(176, 59, 255, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.9),
-      0 10px 26px -16px rgba(109, 59, 255, 0.30);
-    backdrop-filter: blur(18px) saturate(170%);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    background-color: #ffffff;
+    border: 1px solid #e4e6ea;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
   }
   .dark .glass-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
-    border-color: rgba(120, 130, 255, 0.35);
-    box-shadow:
-      inset 0 -16px 24px -14px rgba(200, 70, 255, 0.70),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
-      0 16px 34px -18px rgba(176, 59, 255, 0.55);
+    background-color: #1a1c1f;
+    border-color: #2e3237;
+    box-shadow: none;
   }
-  /* Balance hero: neon frame */
   .neon-hero {
-    border: 1px solid rgba(170, 180, 255, 0.55);
-    box-shadow:
-      inset 0 -26px 40px -24px rgba(255, 79, 200, 0.85),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 20px 44px -14px rgba(140, 60, 255, 0.65);
+    border: 0;
   }
   .neon-tile {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
-    border: 1px solid rgba(255, 255, 255, 0.30);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
   }
-  .neon-tile-owe {
-    box-shadow: inset 0 -12px 18px -12px rgba(255, 120, 150, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  .neon-tile:hover {
+    background-color: rgba(255, 255, 255, 0.14);
   }
+  .neon-tile-owe,
   .neon-tile-owed {
-    box-shadow: inset 0 -12px 18px -12px rgba(90, 240, 170, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
   .glass-soft {
-    background: rgba(255, 255, 255, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    background-color: #f3f4f6;
+    border: 1px solid #eceef1;
   }
   .dark .glass-soft {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.08);
+    background-color: #1e2124;
+    border-color: #2a2e33;
   }
-  /* Soft moving sheen for the hero card */
   .sheen {
     position: relative;
-    overflow: hidden;
-    isolation: isolate;
-  }
-  .sheen::after {
-    content: '';
-    position: absolute;
-    inset: -40% -60%;
-    background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
-    transform: translateX(-60%);
-    animation: sheen 5.5s ease-in-out infinite;
-    pointer-events: none;
-    z-index: -1;
-  }
-  @keyframes sheen {
-    0%, 55% { transform: translateX(-60%); }
-    100% { transform: translateX(60%); }
   }
   .press {
-    transition: transform 140ms ease-out, box-shadow 200ms ease-out, background-color 120ms ease-out, filter 120ms ease-out;
+    transition: transform 120ms ease-out, background-color 120ms ease-out;
   }
   .press:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
+  }
+  /* Content below the fold is laid out only when scrolled near: faster first paint on long lists */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
   }
   @media (prefers-reduced-motion: reduce) {
-    .animate-float,
     .animate-pop-in,
-    .sheen::after {
+    .animate-pulse {
       animation: none !important;
     }
   }

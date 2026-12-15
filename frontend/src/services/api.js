@@ -72,6 +72,7 @@ export const Users = {
     fd.append('avatar', file);
     return d(api.post('/users/me/avatar', fd));
   },
+  removeAvatar: () => d(api.delete('/users/me/avatar')),
   onboarding: (completed) => d(api.patch('/users/me/onboarding', { completed })),
   tour: (completed) => d(api.patch('/users/me/tour', { completed })),
   dashboard: () => d(api.get('/users/me/dashboard')),

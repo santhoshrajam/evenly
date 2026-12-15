@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Mail, Phone, ShieldCheck, User as UserIcon, Wallet, KeyRound } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Mail, Phone, ShieldCheck, User as UserIcon, KeyRound } from 'lucide-react';
 import { Auth, Users, errCode, errDetails, errMsg, tokenStore } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { useCountdown } from '../hooks/useCountdown';
 import { ThemeToggle } from '../components/Header';
-import { HeroArt } from '../components/Art';
+import InstallButton from '../components/InstallButton';
+import Logo from '../components/Logo';
+import LanguagePicker from '../components/LanguagePicker';
 import { btnOutline, btnPrimary, card, cx, textError, textMain, textMuted, label as labelCls } from '../utils/ui';
 import { phone10 } from '../utils/phone';
 
@@ -187,38 +189,51 @@ export default function SignIn() {
   };
 
   const signup = mode === 'signup';
-  const fieldBox = 'min-h-[48px] flex items-center gap-2.5 rounded-2xl bg-light-surface-container-low dark:bg-dark-surface-container-low border px-3.5 focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20';
+  const fieldBox = 'min-h-[48px] flex items-center gap-2.5 rounded-xl bg-white dark:bg-dark-surface-container-low border px-3.5 focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20';
   const fieldInput = cx('flex-1 min-w-0 bg-transparent border-0 p-0 py-3 focus:ring-0 focus:outline-none focus-visible:outline-none font-body text-body-lg', textMain);
   const boxBorder = (k) => (fieldErr[k] ? 'border-light-error dark:border-dark-error' : 'border-light-outline-variant dark:border-dark-outline-variant');
-  const tab = (on) => cx('press min-h-[44px] rounded-full font-label text-label-lg font-bold', on ? 'bg-brand text-white shadow-glow' : cx(textMuted, 'hover:text-light-on-surface dark:hover:text-dark-on-surface'));
+  const tab = (on) => cx('press min-h-[44px] rounded-full font-label text-label-lg font-bold', on ? 'bg-white text-light-on-surface shadow-soft dark:bg-dark-surface-container-high dark:text-dark-on-surface' : cx(textMuted, 'hover:text-light-on-surface dark:hover:text-dark-on-surface'));
   const social = providers && (providers.google || providers.apple);
 
   return (
-    <main className="flex-1 px-page-margin py-6 flex flex-col gap-5 min-h-screen">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-brand text-white shadow-glow flex items-center justify-center shrink-0 -rotate-6">
-            <Wallet size={20} aria-hidden="true" />
-          </div>
-          <div>
-            <p className="font-headline text-title-lg text-brand font-extrabold tracking-tight">EVENLY</p>
-            <p className={cx('font-body text-body-sm', textMuted)}>Split bills. We remind your friends, not you.</p>
-          </div>
+    <main className="flex-1 min-h-screen w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] overflow-x-hidden">
+      {/* Laptop: brand panel on the left */}
+      <section className="hidden lg:flex flex-col justify-between bg-hero text-white px-12 py-10">
+        <Link to="/" aria-label="Evenly home" className="self-start rounded-xl"><Logo size={40} light /></Link>
+        <div className="flex flex-col gap-6 max-w-md">
+          <h2 className="font-display text-[40px] leading-[1.15] font-bold">{t('Split bills. We remind your friends, not you.')}</h2>
+          <ul className="flex flex-col gap-3.5">
+            {['Log a bill in 30 seconds, right at the table.', 'Each friend sees only their share.', 'Friends pay you back on any UPI app.', 'Private reminders – never in the group chat.'].map((x) => (
+              <li key={x} className="flex items-start gap-3 font-body text-body-lg text-white/85"><ShieldCheck size={20} className="shrink-0 mt-0.5 text-white/70" aria-hidden="true" />{t(x)}</li>
+            ))}
+          </ul>
         </div>
-        <ThemeToggle />
+        <p className="font-body text-body-sm text-white/60">© Evenly</p>
+      </section>
+
+      <div className="min-w-0 px-5 sm:px-page-margin py-5 flex flex-col gap-5 min-h-screen">
+      <div className="flex items-center justify-between w-full max-w-md mx-auto">
+        <Link to="/" aria-label="Evenly home" className="lg:invisible rounded-xl"><Logo size={38} /></Link>
+        <div className="flex items-center gap-1.5">
+          <LanguagePicker compact />
+          <ThemeToggle />
+        </div>
       </div>
 
-      <div className="flex flex-col gap-5 w-full max-w-md mx-auto">
-        <HeroArt className="w-full max-w-[280px] h-auto self-center -my-2 animate-float" />
+      <div className="flex flex-col gap-5 w-full max-w-md mx-auto lg:my-auto">
+        <div className="lg:hidden flex flex-col gap-1 pt-2">
+          <h2 className={cx('font-headline text-[26px] leading-tight font-bold', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
+          <p className={cx('font-body text-body-md', textMuted)}>{t('Each friend sees only their share.')} {t('Friends pay you back on any UPI app.')}</p>
+        </div>
 
-        <div role="tablist" aria-label="Sign up or log in" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-primary-container/60 dark:bg-dark-surface-container">
+        <div role="tablist" aria-label="Sign up or log in" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container">
           <button type="button" role="tab" aria-selected={signup} onClick={() => switchMode('signup')} className={tab(signup)}>Sign up</button>
           <button type="button" role="tab" aria-selected={!signup} onClick={() => switchMode('login')} className={tab(!signup)}>Log in</button>
         </div>
 
-        <form className={cx(card, 'p-5 shadow-soft flex flex-col gap-4')} onSubmit={(e) => { e.preventDefault(); if (sent) verify(); else sendOtp(); }} noValidate>
+        <form className={cx(card, 'p-5 sm:p-6 flex flex-col gap-4')} onSubmit={(e) => { e.preventDefault(); if (sent) verify(); else sendOtp(); }} noValidate>
           <div className="text-center flex flex-col gap-1">
-            <h1 className={cx('font-headline text-headline-lg', textMain)}>{signup ? 'Create your account' : 'Welcome back'}</h1>
+            <h1 className={cx('font-headline text-headline-md font-bold', textMain)}>{signup ? 'Create your account' : 'Welcome back'}</h1>
             <p className={cx('font-body text-body-md', textMuted)}>{signup ? 'Fill in your details to start splitting bills.' : 'Log in with your mobile number.'}</p>
           </div>
 
@@ -300,17 +315,17 @@ export default function SignIn() {
                     aria-label={`OTP digit ${i + 1}`}
                     onChange={(e) => setDigit(i, e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Backspace' && !otp[i] && i > 0) boxes.current[i - 1].focus(); }}
-                    className={cx('min-h-[52px] w-full text-center py-2.5 rounded-2xl border-2 bg-light-surface-container-low dark:bg-dark-surface-container-low font-title text-headline-md tabular-nums', textMain, error ? 'border-light-error dark:border-dark-error' : v ? 'border-light-primary dark:border-dark-primary' : 'border-light-outline-variant dark:border-dark-outline-variant')}
+                    className={cx('min-h-[52px] w-full text-center py-2.5 rounded-xl border-2 bg-white dark:bg-dark-surface-container-low font-title text-headline-md tabular-nums', textMain, error ? 'border-light-error dark:border-dark-error' : v ? 'border-light-primary dark:border-dark-primary' : 'border-light-outline-variant dark:border-dark-outline-variant')}
                   />
                 ))}
               </div>
               {error && <p role="alert" className={cx('font-body text-body-sm', textError)}>{error}</p>}
               {devOtp && (
                 <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3" role="status">
-                  <span className="w-10 h-10 rounded-xl bg-brand text-white shadow-glow flex items-center justify-center shrink-0"><KeyRound size={18} aria-hidden="true" /></span>
+                  <span className="w-10 h-10 rounded-xl bg-brand-soft text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0"><KeyRound size={18} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <span className={cx('block font-label text-label-sm uppercase tracking-[0.14em]', textMuted)}>{t('Demo code')}</span>
-                    <span className="block font-mono text-[22px] leading-7 font-bold tracking-[0.35em] text-brand">{devOtp}</span>
+                    <span className="block font-mono text-[22px] leading-7 font-bold tracking-[0.35em] text-light-primary dark:text-dark-primary">{devOtp}</span>
                     <span className={cx('block font-body text-body-sm', textMuted)}>{t('Prototype mode – in the real app this comes by SMS.')}</span>
                   </span>
                 </div>
@@ -327,9 +342,12 @@ export default function SignIn() {
           {signup ? 'Already have an account? ' : 'New to EVENLY? '}
           <button type="button" onClick={() => switchMode(signup ? 'login' : 'signup')} className="min-h-[44px] font-label text-label-lg font-bold text-light-primary dark:text-dark-primary hover:underline">{signup ? 'Log in' : 'Sign up'}</button>
         </p>
+
+        <InstallButton variant="card" />
       </div>
 
       <p className={cx('text-center font-body text-body-sm mt-auto inline-flex items-center justify-center gap-1.5', textMuted)}><ShieldCheck size={14} aria-hidden="true" /> Email is optional. If you add it, we only use it for receipts &amp; account recovery.</p>
+      </div>
     </main>
   );
 }

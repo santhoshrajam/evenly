@@ -21,7 +21,7 @@ export default function Activity() {
   const { t } = useSettings();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
-  const { data, loading, error, reload } = useAsync(() => ActivityApi.list(), []);
+  const { data, loading, error, reload } = useAsync(() => ActivityApi.list(), [], { cacheKey: 'activity' });
 
   const groups = useMemo(() => {
     if (!data) return [];

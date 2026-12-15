@@ -1,132 +1,52 @@
-import { taMore } from './ta_more';
 
 /**
- * English / Tamil strings. Keys are the English text, so any string without a
- * Tamil entry simply falls back to English.
+ * English / Tamil / Hindi. Keys are the English text exactly as shown on screen, so any string
+ * without an entry simply stays in English. Strings live in i18n_data.js.
  */
-const ta = {
-  Home: 'முகப்பு',
-  Groups: 'குழுக்கள்',
-  Activity: 'செயல்பாடு',
-  Balances: 'நிலுவைகள்',
-  Profile: 'சுயவிவரம்',
-  'Your net balance': 'உங்கள் நிகர இருப்பு',
-  'You owe': 'நீங்கள் தர வேண்டியது',
-  'Owed to you': 'உங்களுக்கு வர வேண்டியது',
-  'You are owed': 'உங்களுக்கு வர வேண்டியது',
-  'owed to you': 'உங்களுக்கு வர வேண்டியது',
-  'you owe': 'நீங்கள் தர வேண்டியது',
-  pending: 'நிலுவையில்',
-  'Add Expense': 'செலவைச் சேர்',
-  'Settle Up': 'கணக்கைத் தீர்',
-  'Settle up': 'கணக்கைத் தீர்',
-  'Create Group': 'குழுவை உருவாக்கு',
-  'View Activity': 'செயல்பாட்டைக் காண்',
-  'Your Groups': 'உங்கள் குழுக்கள்',
-  'See all': 'அனைத்தையும் காண்',
-  Scan: 'ஸ்கேன்',
-  'Scan Bill': 'பில் ஸ்கேன்',
-  'Evenly Smart': 'Evenly ஸ்மார்ட்',
-  'Scan a bill to auto-fill & split.': 'பில்லை ஸ்கேன் செய்து தானாக நிரப்பிப் பிரிக்கவும்.',
-  'Search expenses': 'செலவுகளைத் தேடு',
-  All: 'அனைத்தும்',
-  Pending: 'நிலுவையில்',
-  Awaiting: 'காத்திருக்கிறது',
-  Settled: 'தீர்ந்தது',
-  Disputed: 'சர்ச்சையில்',
-  Confirmed: 'உறுதிசெய்யப்பட்டது',
-  'Dark Mode': 'இருண்ட பயன்முறை',
-  'Use dark editorial theme': 'இருண்ட தீமைப் பயன்படுத்து',
-  Language: 'மொழி',
-  'Log Out': 'வெளியேறு',
-  'Delete Account': 'கணக்கை நீக்கு',
-  'Save Profile Changes': 'சுயவிவர மாற்றங்களைச் சேமி',
-  'Full Name': 'முழுப் பெயர்',
-  'UPI ID (for receiving settlements)': 'UPI ID (தொகையைப் பெற)',
-  'Reminder Preferences': 'நினைவூட்டல் விருப்பங்கள்',
-  'Export Data (CSV / JSON)': 'தரவை ஏற்றுமதி செய் (CSV / JSON)',
-  'Help & Support': 'உதவி & ஆதரவு',
-  Rewards: 'வெகுமதிகள்',
-  Notifications: 'அறிவிப்புகள்',
-  Chats: 'அரட்டைகள்',
-  'Expense Title': 'செலவுத் தலைப்பு',
-  Group: 'குழு',
-  'Paid by': 'செலுத்தியவர்',
-  'Total Amount (₹)': 'மொத்தத் தொகை (₹)',
-  Date: 'தேதி',
-  Category: 'வகை',
-  Notes: 'குறிப்புகள்',
-  'Split Method': 'பிரிக்கும் முறை',
-  Equal: 'சமமாக',
-  Exact: 'சரியாக',
-  Percent: 'சதவீதம்',
-  Shares: 'பங்குகள்',
-  'Confirm & Save Expense': 'உறுதிசெய்து செலவைச் சேமி',
-  'Pay via UPI': 'UPI மூலம் செலுத்து',
-  'Mark Paid': 'செலுத்தியதாகக் குறி',
-  'Confirm Receipt': 'பெற்றதை உறுதிசெய்',
-  Dispute: 'மறுப்பு',
-  Next: 'அடுத்து',
-  Back: 'பின்செல்',
-  Skip: 'தவிர்',
-  'Get Started': 'தொடங்கு',
-  'Send OTP': 'OTP அனுப்பு',
-  'Verify & Continue →': 'சரிபார்த்துத் தொடர் →',
-  'Mobile Number': 'கைபேசி எண்',
-  'Split bills, skip the drama.': 'பில்களைப் பிரியுங்கள், சிக்கல் இல்லாமல்.',
-  Members: 'உறுப்பினர்கள்',
-  'Group Expenses': 'குழுச் செலவுகள்',
-  'Per-Person Balances': 'நபர்வாரி நிலுவைகள்',
-  'Total group spending': 'மொத்தக் குழுச் செலவு',
-  'Smart Reminders': 'ஸ்மார்ட் நினைவூட்டல்கள்',
-  'Settlement Summary': 'தீர்வுச் சுருக்கம்',
-  'Payment Tracker': 'கட்டணக் கண்காணிப்பு',
-  'Settle Balance': 'நிலுவையைத் தீர்',
-  Retry: 'மீண்டும் முயல்',
-  Private: 'தனிப்பட்டது',
-  'Welcome to EVENLY': 'EVENLY-க்கு வரவேற்கிறோம்',
-  'Split expenses without confusion.': 'குழப்பமின்றி செலவுகளைப் பிரியுங்கள்.',
-  'Create Groups': 'குழுக்களை உருவாக்குங்கள்',
-  'Create groups for friends, trips, roommates, and family.': 'நண்பர்கள், பயணங்கள், அறைத்தோழர்கள், குடும்பத்திற்காக குழுக்களை உருவாக்குங்கள்.',
-  'Add Expenses': 'செலவுகளைச் சேருங்கள்',
-  'Record expenses and select participating members.': 'செலவுகளைப் பதிவுசெய்து பங்கேற்கும் உறுப்பினர்களைத் தேர்ந்தெடுங்கள்.',
-  'Split Fairly': 'நியாயமாகப் பிரியுங்கள்',
-  'Split equally, exactly, by percentage, or by shares.': 'சமமாக, சரியான தொகையாக, சதவீதமாக அல்லது பங்குகளாகப் பிரியுங்கள்.',
-  'Settle Payments': 'கட்டணங்களைத் தீருங்கள்',
-  'Track pending balances and confirm payments.': 'நிலுவைகளைக் கண்காணித்து கட்டணங்களை உறுதிசெய்யுங்கள்.',
-  'Earn Rewards': 'வெகுமதிகளைப் பெறுங்கள்',
-  'Coins': 'நாணயங்கள்',
-};
-
-const taAll = { ...taMore, ...ta };
-const dicts = { en: {}, ta: taAll };
-
-/** Patterns for sentences built from numbers or names */
-const TA_PATTERNS = [
-  [/^Hey, (.+)!$/, 'வணக்கம், $1!'],
-  [/^Hi, (.+)!?$/, 'வணக்கம், $1'],
-  [/^(\d+) members · (\d+) expenses?$/, '$1 உறுப்பினர்கள் · $2 செலவுகள்'],
-  [/^(\d+) members?$/, '$1 உறுப்பினர்கள்'],
-  [/^(\d+) coins$/, '$1 நாணயங்கள்'],
-  [/^Paid by you · (.+)$/, 'நீங்கள் செலுத்தியது · $1'],
-  [/^Paid by (.+) · (.+)$/, '$1 செலுத்தியது · $2'],
-  [/^Settlement · (.+)$/, 'தீர்வு · $1'],
-  [/^your share (.+)$/, 'உங்கள் பங்கு $1'],
-  [/^You paid (.+)$/, '$1-க்கு நீங்கள் செலுத்தினீர்கள்'],
-  [/^(.+) paid you$/, '$1 உங்களுக்குச் செலுத்தினார்'],
-  [/^Pinned (.+)$/, '$1 பின் செய்யப்பட்டது'],
-  [/^Unpinned (.+)$/, '$1 பின் நீக்கப்பட்டது'],
+export const LANGUAGES = [
+  { code: 'en', native: 'English', english: 'English' },
+  { code: 'ta', native: 'தமிழ்', english: 'Tamil' },
+  { code: 'hi', native: 'हिंदी', english: 'Hindi' },
 ];
 
-/** Translate one piece of on-screen text to Tamil, keeping its leading/trailing spaces */
-export function translateText(text) {
+const dicts = { en: {} };
+let COMPILED = [];
+let loading = null;
+
+/** Tamil/Hindi strings are loaded only when one of those languages is chosen, so English users don't download them. */
+export function loadLanguageData() {
+  if (!loading) {
+    loading = import('./i18n_data.js').then(({ TA, HI, PATTERNS }) => {
+      dicts.ta = TA;
+      dicts.hi = HI;
+      COMPILED = PATTERNS.map(([src, ta, hi]) => [new RegExp(src), { ta, hi }]);
+    });
+  }
+  return loading;
+}
+export const languageDataReady = () => !!dicts.ta;
+
+/** Translate one piece of on-screen text, keeping its leading/trailing spaces. Returns the input when no translation exists. */
+export function translateText(text, lang = 'ta') {
+  const dict = dicts[lang];
+  if (!dict || lang === 'en') return text;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
   const core = m[2];
   if (!core) return text;
-  let out = taAll[core];
+  let out = dict[core];
   if (!out) {
-    for (const [re, rep] of TA_PATTERNS) {
-      if (re.test(core)) { out = core.replace(re, rep).replace(/^you /, 'நீங்கள் '); break; }
+    for (const [re, reps] of COMPILED) {
+      if (re.test(core)) {
+        // Parts captured from the sentence (names, amounts) may themselves be translatable words, e.g. "Settled"
+        out = core.replace(re, (...args) => {
+          const groups = args.slice(1, -2);
+          return reps[lang].replace(/\$(\d)/g, (_, i) => {
+            const g = groups[Number(i) - 1] || '';
+            return dict[g] || g;
+          });
+        });
+        break;
+      }
     }
   }
   return out ? m[1] + out + m[3] : text;

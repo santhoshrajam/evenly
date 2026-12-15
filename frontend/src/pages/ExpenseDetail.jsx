@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FileText, History, Lock, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle2, FileText, History, IndianRupee, Lock, Pencil, Trash2 } from 'lucide-react';
 import { Expenses, errMsg } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { usePageMeta } from '../context/PageContext';
@@ -13,7 +13,7 @@ import { Field, Input } from '../components/Form';
 import { ErrorState, PageLoader } from '../components/StateViews';
 import { inr } from '../utils/money';
 import { fmtDate, timeAgo } from '../utils/date';
-import { badge, btnDanger, btnOutline, btnSoft, card, cx, pageMain, textMain, textMuted, textPrimary } from '../utils/ui';
+import { badge, btnDanger, btnOutline, btnPrimary, btnSoft, card, cx, pageMain, textMain, textMuted, textPrimary } from '../utils/ui';
 
 const ACTION_LABEL = {
   created: 'created this expense',
@@ -103,6 +103,22 @@ export default function ExpenseDetail() {
         </div>
         <p className={cx('font-body text-body-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low px-3 py-2', textMain)}>“{e.notes}”</p>
         {e.mySharePaise > 0 && <p className={cx('font-label text-label-md', textMuted)}>Your share: <span className={textMain}>{inr(e.mySharePaise, { decimals: true })}</span></p>}
+
+        {/* Pay straight from the bill: you owe the payer for this expense */}
+        {e.payAction && (
+          <button
+            type="button"
+            onClick={() => navigate(`/settle?group=${e.payAction.groupId}&to=${e.payAction.toUserId}&amount=${e.payAction.amountPaise}`)}
+            className={cx(btnPrimary, 'w-full py-3.5 text-title-md inline-flex items-center justify-center gap-2')}
+          >
+            <IndianRupee size={18} aria-hidden="true" /> {`Pay ${inr(e.payAction.amountPaise, { decimals: true })} to ${e.paidBy.name.split(' ')[0]}`}
+          </button>
+        )}
+        {e.shareSettled && (
+          <p className="inline-flex items-center gap-2 rounded-xl bg-success-container text-on-success-container px-3 py-2.5 font-label text-label-md font-bold">
+            <CheckCircle2 size={17} aria-hidden="true" /> {`You're settled up with ${e.paidBy.name.split(' ')[0]}`}
+          </p>
+        )}
       </div>
 
       <div className={cx(card, 'p-4 flex flex-col gap-2.5')}>

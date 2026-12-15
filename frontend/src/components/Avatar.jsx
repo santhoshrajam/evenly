@@ -13,7 +13,7 @@ export const initials = (name = '') =>
 
 /** Neutral colour pairs (background, text). Each person always gets the same one, picked from their id. */
 const PALETTE = [
-  ['#EDE7FF', '#5B2FE0'], ['#FFE4EC', '#C2185B'], ['#FFEBD9', '#C25100'], ['#DFF5EA', '#1B7A4B'],
+  ['#E3F2EF', '#5B2FE0'], ['#FFE4EC', '#C2185B'], ['#FFEBD9', '#C25100'], ['#DFF5EA', '#1B7A4B'],
   ['#E0F0FF', '#1565C0'], ['#FFF4CC', '#8A6100'], ['#E6F7F7', '#00796B'], ['#F3E5F5', '#7B1FA2'],
 ];
 

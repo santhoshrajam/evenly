@@ -18,7 +18,7 @@ export default function Notifications() {
   const toast = useToast();
   const { setUnread } = useRealtime();
   usePageMeta(t('Notifications'), 'Payments, expenses & reminders');
-  const { data, loading, error, reload, refresh } = useAsync(() => NotificationsApi.list(), []);
+  const { data, loading, error, reload, refresh } = useAsync(() => NotificationsApi.list(), [], { cacheKey: 'notifications' });
 
   useEffect(() => { if (data) setUnread(data.unread); }, [data, setUnread]);
 

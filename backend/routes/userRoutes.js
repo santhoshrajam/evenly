@@ -6,6 +6,7 @@ const { lookupLimiter } = require('../middleware/security');
 
 router.patch('/me', c.updateMe);
 router.post('/me/avatar', memory.single('avatar'), c.uploadAvatar);
+router.delete('/me/avatar', c.removeAvatar);
 router.patch('/me/onboarding', c.setOnboarding);
 router.patch('/me/tour', c.setTour);
 router.get('/me/dashboard', c.dashboard);

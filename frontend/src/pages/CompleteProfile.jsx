@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Wallet } from 'lucide-react';
+import { LogoMark } from '../components/Logo';
 import { Users, errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Field, Input } from '../components/Form';
@@ -42,7 +42,7 @@ export default function CompleteProfile() {
     <main className="flex-1 px-page-margin py-8 flex flex-col gap-8 min-h-screen">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-brand text-white shadow-glow flex items-center justify-center -rotate-6"><Wallet size={20} aria-hidden="true" /></div>
+          <LogoMark size={44} />
           <p className="font-headline text-title-lg text-brand font-extrabold tracking-tight">EVENLY</p>
         </div>
         <ThemeToggle />

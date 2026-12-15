@@ -6,19 +6,20 @@ const { Group, GroupMember, User, UserPreference } = require('../models');
  */
 async function buildGroupCards(userId, perGroup) {
   const groupIds = perGroup.map((g) => g.group._id);
-  const [counts, prefs] = await Promise.all([
+  // All three lookups are independent: run them in parallel (one database round trip instead of three)
+  const [counts, prefs, memberRows] = await Promise.all([
     GroupMember.aggregate([
       { $match: { group: { $in: groupIds }, status: 'active' } },
       { $group: { _id: '$group', n: { $sum: 1 } } },
     ]),
     UserPreference.forUser(userId),
+    // A few member pictures per card (the first members to join)
+    GroupMember.find({ group: { $in: groupIds }, status: 'active' }, 'group user joinedAt')
+      .sort({ joinedAt: 1 })
+      .populate('user', 'name phone avatarPath status')
+      .lean(),
   ]);
   const countBy = new Map(counts.map((c) => [String(c._id), c.n]));
-  // A few member pictures per card (the first members to join)
-  const memberRows = await GroupMember.find({ group: { $in: groupIds }, status: 'active' }, 'group user joinedAt')
-    .sort({ joinedAt: 1 })
-    .populate('user', 'name phone avatarPath status')
-    .lean();
   const facesBy = new Map();
   memberRows.forEach((m) => {
     if (!m.user || m.user.status === 'deleted') return;

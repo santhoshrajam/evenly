@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext';
 import { RealtimeProvider } from './context/RealtimeContext';
 import DomTranslator from './components/DomTranslator';
 import './index.css';
+import './utils/install';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

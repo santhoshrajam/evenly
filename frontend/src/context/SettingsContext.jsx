@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Prefs, tokenStore } from '../services/api';
-import { translate } from '../utils/i18n';
+import { loadLanguageData, translate } from '../utils/i18n';
 
 const SettingsContext = createContext(null);
 
@@ -11,20 +11,30 @@ const write = (k, v) => {
   try { localStorage.setItem(k, v); } catch (e) { /* ignore */ }
 };
 
-/** Theme (light/dark) and language (en/ta). Cached locally for first paint, synced to the user's preferences in MongoDB. */
+/** Theme (light/dark) and language (en/ta/hi). Cached locally for first paint, synced to the user's preferences in MongoDB. */
 export function SettingsProvider({ children }) {
-  const [theme, setTheme] = useState(() => read('evenly-theme', 'dark'));
-  const [lang, setLangState] = useState(() => read('evenly-lang', 'en'));
+  const [theme, setTheme] = useState(() => read('evenly-theme-v2', 'light'));
+  const [lang, setLangState] = useState(() => {
+    const l = read('evenly-lang', 'en');
+    if (l !== 'en') loadLanguageData(); // start downloading the strings before the first screen renders
+    return ['en', 'ta', 'hi'].includes(l) ? l : 'en';
+  });
+  const [, setDataTick] = useState(0);
+  useEffect(() => {
+    if (lang !== 'en') loadLanguageData().then(() => setDataTick((n) => n + 1)); // re-render t() calls once strings arrive
+  }, [lang]);
   const themeRef = useRef(theme);
   themeRef.current = theme;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    write('evenly-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#1A1C1F' : '#FFFFFF');
+    write('evenly-theme-v2', theme);
   }, [theme]);
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'ta' ? 'ta' : 'en';
+    document.documentElement.lang = ['ta', 'hi'].includes(lang) ? lang : 'en';
     write('evenly-lang', lang);
   }, [lang]);
 
@@ -54,7 +64,7 @@ export function SettingsProvider({ children }) {
     } else if (p && p.theme) {
       setTheme(p.theme);
     }
-    if (p && p.language) setLangState(p.language);
+    if (p && ['en', 'ta', 'hi'].includes(p.language)) setLangState(p.language);
   }, []);
 
   const t = useCallback((key) => translate(lang, key), [lang]);

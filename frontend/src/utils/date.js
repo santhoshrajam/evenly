@@ -10,11 +10,15 @@ export const toISODate = (d) => {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 };
 
+/* Month names follow the app language (set on <html lang> by SettingsContext) */
+const LOCALE = { en: 'en-GB', ta: 'ta-IN', hi: 'hi-IN' };
+const loc = () => LOCALE[(typeof document !== 'undefined' && document.documentElement.lang) || 'en'] || 'en-GB';
+
 /** "07 Dec 2026" */
-export const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+export const fmtDate = (d) => new Date(d).toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' });
 /** "07 Dec" */
-export const fmtShort = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-export const fmtTime = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+export const fmtShort = (d) => new Date(d).toLocaleDateString(loc(), { day: '2-digit', month: 'short' });
+export const fmtTime = (d) => new Date(d).toLocaleTimeString(loc() === 'en-GB' ? 'en-IN' : loc(), { hour: 'numeric', minute: '2-digit' });
 
 /** Group heading like the prototype: "Today · 07 Dec 2026" */
 export function dayLabel(d) {
