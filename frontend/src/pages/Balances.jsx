@@ -40,7 +40,7 @@ const Heading = ({ children }) => <h2 className={cx('font-mono text-mono-md uppe
 export default function Balances() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t } = useSettings();
+  const { t, hideAmounts, toggleAmounts } = useSettings();
   const toast = useToast();
   const { bump } = useRealtime();
   const { data, loading, error, reload } = useAsync(() => Payments.balances(), [], { cacheKey: 'balances' });
@@ -52,6 +52,16 @@ export default function Balances() {
 
   const open = (kind, ctx, initial = {}) => { setModal({ kind, ...ctx }); setForm(initial); setFormError(''); };
   const close = () => setModal(null);
+
+  // Never confirm money you cannot see: the first tap shows the amount, the second one confirms
+  const confirmReceipt = (p) => {
+    if (hideAmounts) {
+      toggleAmounts(false);
+      toast(t('Check the amount, then tap Confirm again.'));
+      return;
+    }
+    act(() => Payments.confirm(p.id), 'Receipt confirmed!');
+  };
 
   const act = async (fn, okMsg) => {
     setBusy(true);
@@ -101,16 +111,17 @@ export default function Balances() {
 
       {toConfirm.length > 0 && <Heading>Waiting for your confirmation</Heading>}
       {toConfirm.map((p) => (
-        <Row key={p.id} title={`${p.from.name} · ${p.groupName}`} sub={`${p.method === 'cash' ? 'Cash / marked paid' : `UPI Ref: ${p.utr}`} · ${inr(p.amountPaise, { decimals: true })}`} extra={`"${p.note}"`} badgeEl={<StatusBadge status="awaiting_confirmation" />}>
+        <Row key={p.id} title={`${p.from.name} · ${p.groupName}`} sub={`${p.method === 'cash' ? 'Cash / marked paid' : p.utr ? `UPI Ref: ${p.utr}` : 'UPI'} · ${inr(p.amountPaise, { decimals: true })}`} extra={`"${p.note}"`} badgeEl={<StatusBadge status="awaiting_confirmation" />}>
           <p className={cx('font-body text-body-sm', textMuted)}>Check your bank / UPI app first – balances update only after you confirm.</p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" disabled={busy} onClick={() => act(() => Payments.confirm(p.id), 'Receipt confirmed!')} className={cx(btnPrimary, 'py-2.5 text-label-md')}>{t('Confirm Receipt')}</button>
+            <button type="button" disabled={busy} onClick={() => confirmReceipt(p)} className={cx(btnPrimary, 'py-2.5 text-label-md')}>{t('Confirm Receipt')}</button>
             <button type="button" onClick={() => open('dispute', { payment: p }, { reason: '' })} className={cx(btnDanger, 'py-2.5 text-label-md')}>{t('Dispute')}</button>
           </div>
         </Row>
       ))}
 
       {youOwe.length > 0 && <Heading>{t('You owe')}</Heading>}
+      {youOwe.length > 0 && <p className={cx('font-body text-body-sm -mt-1', textMuted)}>{t('Evenly adds up all the bills so everyone makes as few payments as possible. The name may not be who paid the last bill.')}</p>}
       {youOwe.map((e) => {
         const f = inflightFor(e);
         return (
@@ -128,7 +139,7 @@ export default function Balances() {
         <Row key={p.id} title={`To ${p.to.name} · ${p.groupName}`} sub={`${inr(p.amountPaise, { decimals: true })}${p.utr ? ` · UPI Ref: ${p.utr}` : ''} · ${fmtShort(p.date)}`} extra={`"${p.note}"`} badgeEl={<StatusBadge status={p.status} />}>
           <div className="grid grid-cols-2 gap-2">
             {p.status === 'initiated' ? (
-              <button type="button" onClick={() => navigate(`/settle?payment=${p.id}`)} className={cx(btnPrimary, 'py-2.5 text-label-md')}>Add UPI reference</button>
+              <button type="button" onClick={() => navigate(`/settle?payment=${p.id}`)} className={cx(btnPrimary, 'py-2.5 text-label-md')}>Finish payment</button>
             ) : (
               <span className={cx('self-center font-body text-body-sm', textMuted)}>Waiting for {p.to.name} to confirm</span>
             )}

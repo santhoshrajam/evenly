@@ -1,11 +1,11 @@
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Banknote, BedDouble, Car, ChevronRight, Clapperboard, Coins, History,
-  BellRing, Link2, Pin, PinOff, Plus, ReceiptText, ShoppingBag, Sparkles, UserPlus, UtensilsCrossed, Wallet, Zap,
+  BellRing, Link2, Pin, PieChart, PinOff, Plus, ReceiptText, ShoppingBag, Sparkles, UserPlus, UtensilsCrossed, Wallet, Zap,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
-import { Activity as ActivityApi, Groups, errMsg } from '../services/api';
+import { Activity as ActivityApi, Groups, Insights, errMsg } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { inr } from '../utils/money';
 import { card, cardLg, cx, textMain, textMuted } from '../utils/ui';
@@ -89,13 +89,6 @@ function ActivityRow({ item }) {
   );
 }
 
-const TIPS = [
-  'Pay once. EVENLY collects it back for you.',
-  'No more “bro, send my money” messages.',
-  'Friends see only their share – no awkward group chat.',
-  'Scan the bill, split in seconds, settle on UPI.',
-];
-
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -120,7 +113,7 @@ export default function Home() {
   const toast = useToast();
   const navigate = useNavigate();
   const { data, loading, error, reload, refresh } = dashboard;
-  const tip = TIPS[new Date().getDate() % TIPS.length];
+  const spending = useAsync(() => Insights.spending(), [], { cacheKey: 'spending-home' });
   const activity = useAsync(() => ActivityApi.list(), [], { cacheKey: 'activity' });
 
   const togglePin = async (g) => {
@@ -172,17 +165,17 @@ export default function Home() {
         </div>
         <div className="relative grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => navigate('/balances')} className="press neon-tile min-h-[44px] rounded-xl p-3 flex items-center gap-3 text-left">
-            <span className="w-9 h-9 rounded-full bg-white text-light-error flex items-center justify-center shrink-0"><ArrowUp size={18} aria-hidden="true" /></span>
+            <span className="w-9 h-9 rounded-full bg-white text-light-error hidden min-[400px]:flex items-center justify-center shrink-0"><ArrowUp size={18} aria-hidden="true" /></span>
             <span className="min-w-0">
-              <span className="block font-body text-body-sm text-white/75">{t('You owe')}</span>
-              <span className="block font-title text-title-lg font-bold tabular-nums truncate">{inr(owe)}</span>
+              <span className="block font-body text-body-sm text-white/75 whitespace-nowrap">{t('You owe')}</span>
+              <span className="block font-title text-[15px] min-[390px]:text-[16px] font-bold tabular-nums whitespace-nowrap tracking-tight">{inr(owe)}</span>
             </span>
           </button>
           <button type="button" onClick={() => navigate('/balances')} className="press neon-tile min-h-[44px] rounded-xl p-3 flex items-center gap-3 text-left">
-            <span className="w-9 h-9 rounded-full bg-white text-success flex items-center justify-center shrink-0"><ArrowDown size={18} aria-hidden="true" /></span>
+            <span className="w-9 h-9 rounded-full bg-white text-success hidden min-[400px]:flex items-center justify-center shrink-0"><ArrowDown size={18} aria-hidden="true" /></span>
             <span className="min-w-0">
-              <span className="block font-body text-body-sm text-white/75">{t('Owed to you')}</span>
-              <span className="block font-title text-title-lg font-bold tabular-nums truncate">{inr(owed)}</span>
+              <span className="block font-body text-body-sm text-white/75 whitespace-nowrap">{t('Owed to you')}</span>
+              <span className="block font-title text-[15px] min-[390px]:text-[16px] font-bold tabular-nums whitespace-nowrap tracking-tight">{inr(owed)}</span>
             </span>
           </button>
         </div>
@@ -191,11 +184,20 @@ export default function Home() {
         </button>
       </section>
 
-      {/* Daily tip */}
-      <section className={cx(cardLg, 'px-4 py-3 flex items-center gap-3')}>
-        <span className="w-9 h-9 rounded-xl bg-brand-soft text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0"><Sparkles size={17} aria-hidden="true" /></span>
-        <p className={cx('font-body text-body-md', textMain)}>{t(tip)}</p>
-      </section>
+      {/* This month: my share of shared bills, with the biggest category */}
+      {data && data.groups.length > 0 && (
+        <button type="button" onClick={() => navigate('/spending')} className={cx(cardLg, 'press min-h-[44px] px-4 py-3.5 flex items-center gap-3 text-left')}>
+          <span className="w-11 h-11 rounded-xl bg-brand-soft text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0"><PieChart size={20} aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1">
+            <span className={cx('block font-body text-body-sm', textMuted)}>{t('You spent this month')}</span>
+            <span className={cx('block font-headline text-title-lg font-bold tabular-nums', textMain)}>{spending.data ? inr(spending.data.totalPaise) : '…'}</span>
+          </span>
+          {spending.data && spending.data.categories[0] && (
+            <span className={cx('text-right shrink-0 font-body text-body-sm', textMuted)}><span className={cx('block font-label text-label-lg font-bold tabular-nums', textMain)}>{spending.data.categories[0].percent}%</span>{t(spending.data.categories[0].category)}</span>
+          )}
+          <ChevronRight size={18} className={cx('shrink-0', textMuted)} aria-hidden="true" />
+        </button>
+      )}
 
       {/* First-time guide: shown until the user has a group */}
       {data && data.groups.length === 0 && (

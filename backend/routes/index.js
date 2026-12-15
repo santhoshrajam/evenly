@@ -22,5 +22,6 @@ router.use('/notifications', misc.notificationRouter);
 router.use('/chats', misc.chatRouter);
 router.use('/reminders', misc.reminderRouter);
 router.use('/uploads', misc.uploadRouter);
+router.use('/insights', misc.insightsRouter);
 
 module.exports = router;

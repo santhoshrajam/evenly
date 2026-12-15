@@ -4,7 +4,7 @@ import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../context/SettingsContext';
 import { usePageMeta } from '../context/PageContext';
 import { ErrorState, PageLoader } from '../components/StateViews';
-import { inr } from '../utils/money';
+import { inr, maskText } from '../utils/money';
 import { fmtDate } from '../utils/date';
 import { badge, card, cx, pageMain, textMain, textMuted } from '../utils/ui';
 
@@ -38,7 +38,7 @@ export default function Rewards() {
       {data.history.map((h) => (
         <article key={h.id} className={cx(card, 'p-4 flex items-center justify-between gap-3')}>
           <div className="min-w-0">
-            <h3 className={cx('font-title text-title-md truncate', textMain)}>{h.description}</h3>
+            <h3 className={cx('font-title text-title-md truncate', textMain)}>{maskText(h.description)}</h3>
             <p className={cx('font-body text-body-sm', textMuted)}>{h.sourceType === 'payment' ? 'Settlement' : 'Expense'}{h.groupName ? ` · ${h.groupName}` : ''} · {fmtDate(h.createdAt)}</p>
             {h.status === 'reversed' && <p className="font-body text-body-sm text-light-error dark:text-dark-error">Reversed: {h.reversalReason}</p>}
           </div>

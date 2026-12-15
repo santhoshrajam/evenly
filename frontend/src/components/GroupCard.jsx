@@ -81,20 +81,18 @@ export default function GroupCard({ group, variant = 'row', onTogglePin }) {
 
   return (
     <div role="button" tabIndex={0} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())} className={cx(cardLg, 'press text-left cursor-pointer hover:-translate-y-0.5', group.pinned && 'ring-2 ring-light-primary/40 dark:ring-dark-primary/50')}>
-      <div className="min-h-[44px] p-3 flex items-center justify-between gap-3">
-        <div className="min-w-0 flex items-center gap-3">
-          <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 shadow-soft">
-            {picture}
+      <div className="min-h-[44px] p-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-3">
+          <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 shadow-soft">{picture}</div>
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <h3 className={cx('font-title text-title-md line-clamp-2 break-words', textMain)}>{group.name}</h3>
+            <p className={cx('font-body text-body-sm', textMuted)}>{meta}</p>
           </div>
-          <div className="min-w-0 flex flex-col gap-1">
-            <h3 className={cx('font-title text-title-md truncate', textMain)}>{group.name}</h3>
-            <p className={cx('font-body text-body-sm truncate', textMuted)}>{group.pinned ? '📌 ' : ''}{meta}</p>
-            <Faces group={group} />
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <BalanceText paise={group.myNetPaise} />
           {pin}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <Faces group={group} />
+          <BalanceText paise={group.myNetPaise} />
         </div>
       </div>
     </div>

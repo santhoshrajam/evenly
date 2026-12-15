@@ -12,6 +12,7 @@ module.exports = {
   Message: require('./Message'),
   UserPreference: require('./UserPreference'),
   ReminderState: require('./ReminderState'),
+  InterestEvent: require('./InterestEvent'),
   ExpenseAuditLog: require('./ExpenseAuditLog'),
   OtpCode: require('./OtpCode'),
   Admin: require('./Admin'),

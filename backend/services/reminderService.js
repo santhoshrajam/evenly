@@ -1,6 +1,6 @@
 const env = require('../config/env');
 const { UserPreference, User, Group, GroupMember, Expense, Payment, ReminderState } = require('../models');
-const { isQuietHour, decideReminder, reconcileStates, daysBetween, nextReminderAt } = require('./reminderPolicy');
+const { DAY_MS, REMINDER_CAP, isQuietHour, decideReminder, reconcileStates, daysBetween, nextReminderAt } = require('./reminderPolicy');
 const { getGroupLedger, outstandingBetween } = require('./balanceService');
 const { notify } = require('./notificationService');
 const { formatINR } = require('../utils/money');
@@ -10,18 +10,17 @@ const FREQ_LABEL = { daily: 'daily', every_2_days: 'every 2 days', weekly: 'week
 /**
  * Reminder wording. Two tones:
  *   friendly – warm, no pressure
- *   firm     – the "harsh" option: direct, states how long it is overdue and the reminder count,
- *              but never rude (these go to friends and flatmates)
+ *   firm     – shorter and direct. Never says "overdue", never counts reminders, never blames
  * `days` and `count` are set by automatic reminders; manual/scheduled ones work as before.
  */
-function buildMessage({ tone, debtorName, amountPaise, groupName, frequency, days, count }) {
+function buildMessage({ tone, debtorName, amountPaise, groupName, days }) {
   const amount = formatINR(amountPaise);
   const dayText = days ? `${days} day${days === 1 ? '' : 's'}` : '';
   if (tone === 'firm') {
     if (days) {
-      return `Hi ${debtorName}, your ${amount} share for ${groupName} has been unpaid for ${dayText}${count > 1 ? ` (reminder ${count})` : ''}. Please pay today via UPI (Google Pay, PhonePe or any UPI app) so the group can be settled.`;
+      return `Hi ${debtorName}, your ${amount} share for ${groupName} has been open for ${dayText}. Please pay with any UPI app when you see this, so it's done for both of you.`;
     }
-    return `Hi ${debtorName}, your ${amount} share for ${groupName} is overdue. Please settle via UPI today so we can close the group ledger.`;
+    return `Hi ${debtorName}, your ${amount} share for ${groupName} is still open. Please pay with any UPI app when you see this, so it's done for both of you.`;
   }
   if (days) {
     return `Hey ${debtorName}! Just a friendly reminder about your ${amount} share for ${groupName} (pending ${dayText}). Pay with Google Pay, PhonePe or any UPI app whenever you can. Thanks! 🙏`;
@@ -41,6 +40,7 @@ function nextRun(from, frequency) {
  * otherwise deactivate the schedule.
  */
 async function runDueReminders(now = new Date()) {
+  if (isQuietHour(now)) return 0; // nothing between 9 pm and 9 am India time
   const prefs = await UserPreference.find({ reminders: { $elemMatch: { active: true, nextRunAt: { $lte: now } } } });
   let sent = 0;
   for (const pref of prefs) {
@@ -55,12 +55,25 @@ async function runDueReminders(now = new Date()) {
         r.active = false;
         continue;
       }
+      // The friend has already said "I paid": wait for the payer to confirm instead of nudging again
+      const waiting = (await pendingPaise(group._id)).get(`${r.debtor}:${pref.user}`) || 0;
+      const due = owed - waiting;
+      if (due <= 0) {
+        r.nextRunAt = new Date(now.getTime() + DAY_MS);
+        continue;
+      }
+      const claimed = await claimReminder(group._id, String(pref.user), String(r.debtor), ledger, r.tone, now);
+      if (!claimed) {
+        r.active = false;
+        await notifyCapReached(pref.user, debtor, group);
+        continue;
+      }
       await notify([r.debtor], {
         type: 'reminder',
         title: `Reminder from ${owner.name || 'a group member'}`,
-        body: buildMessage({ tone: r.tone, debtorName: debtor.name || 'there', amountPaise: owed, groupName: group.name, frequency: r.frequency }),
+        body: buildMessage({ tone: r.tone, debtorName: debtor.name || 'there', amountPaise: due, groupName: group.name, frequency: r.frequency }),
         link: `/balances`,
-        data: { groupId: String(group._id), creditorId: String(pref.user), amountPaise: owed },
+        data: { groupId: String(group._id), creditorId: String(pref.user), amountPaise: due },
       });
       sent += 1;
       r.lastSentAt = now;
@@ -71,6 +84,25 @@ async function runDueReminders(now = new Date()) {
     await pref.save();
   }
   return sent;
+}
+
+/** Count one reminder for this debt. Returns null when REMINDER_CAP is already reached (shared by every kind of reminder). */
+async function claimReminder(groupId, creditorId, debtorId, ledger, tone, now) {
+  await syncStates(groupId, creditorId, ledger.plan.filter((e) => e.to === creditorId), now);
+  return ReminderState.findOneAndUpdate(
+    { group: groupId, creditor: creditorId, debtor: debtorId, remindersSent: { $lt: REMINDER_CAP } },
+    { $inc: { remindersSent: 1 }, $set: { lastSentAt: now, lastTone: tone } },
+    { new: true }
+  );
+}
+
+async function notifyCapReached(ownerId, debtor, group) {
+  await notify([ownerId], {
+    type: 'payment_pending',
+    title: `We've reminded ${debtor.name || 'your friend'} ${REMINDER_CAP} times`,
+    body: `Evenly has stopped, so nobody feels chased. What happens next for ${group.name} is up to you.`,
+    link: `/groups/${group._id}?tab=details`,
+  });
 }
 
 
@@ -122,7 +154,7 @@ async function syncStates(groupId, creditorId, owedToMe, now) {
   }
   for (const u of update) {
     // eslint-disable-next-line no-await-in-loop
-    await ReminderState.updateOne({ group: groupId, creditor: creditorId, debtor: u.debtor }, { $set: { lastAmountPaise: u.lastAmountPaise } });
+    await ReminderState.updateOne({ group: groupId, creditor: creditorId, debtor: u.debtor }, { $set: { lastAmountPaise: u.lastAmountPaise, ...(u.resetCount ? { remindersSent: 0 } : {}) } });
   }
   if (remove.length) await ReminderState.deleteMany({ group: groupId, creditor: creditorId, debtor: { $in: remove } });
   return ReminderState.find({ group: groupId, creditor: creditorId }).lean();
@@ -170,12 +202,16 @@ async function runAutoReminders(now = new Date()) {
           // eslint-disable-next-line no-await-in-loop
           await notify([debtorId], {
             type: 'reminder',
-            title: d.tone === 'firm' ? `Payment overdue: ${formatINR(d.duePaise)} to ${owner.name || 'a group member'}` : `Reminder from ${owner.name || 'a group member'}`,
-            body: buildMessage({ tone: d.tone, debtorName: debtor.name || 'there', amountPaise: d.duePaise, groupName: group.name, days: d.days, count: claimed.remindersSent }),
+            title: `Reminder from ${owner.name || 'a group member'}`,
+            body: buildMessage({ tone: d.tone, debtorName: debtor.name || 'there', amountPaise: d.duePaise, groupName: group.name, days: d.days }),
             link: `/groups/${group._id}?tab=balances`,
             data: { groupId: String(group._id), creditorId: ownerId, amountPaise: d.duePaise, tone: d.tone, auto: true },
           });
           sent += 1;
+          if (claimed.remindersSent >= REMINDER_CAP) {
+            // eslint-disable-next-line no-await-in-loop
+            await notifyCapReached(ownerId, debtor, group);
+          }
         }
       } catch (e) {
         console.error('[auto-reminders]', e.message); // eslint-disable-line no-console
@@ -229,4 +265,4 @@ function startReminderJob() {
   timer.unref();
 }
 
-module.exports = { buildMessage, nextRun, runDueReminders, runAutoReminders, autoReminderOverview, syncStates, estimateDebtSince, startReminderJob, FREQ_LABEL };
+module.exports = { buildMessage, nextRun, runDueReminders, runAutoReminders, autoReminderOverview, syncStates, estimateDebtSince, claimReminder, startReminderJob, FREQ_LABEL };

@@ -145,3 +145,7 @@
     }
   }
 }
+
+/* Green amounts stay readable on dark cards */
+.dark .text-success { color: #7fd39a; }
+.dark .bg-white.text-success { color: #1f7a3d; }

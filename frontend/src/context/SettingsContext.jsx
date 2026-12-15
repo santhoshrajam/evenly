@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Prefs, tokenStore } from '../services/api';
 import { loadLanguageData, translate } from '../utils/i18n';
+import { setAmountsHidden } from '../utils/money';
 
 const SettingsContext = createContext(null);
 
@@ -23,6 +24,16 @@ export function SettingsProvider({ children }) {
   useEffect(() => {
     if (lang !== 'en') loadLanguageData().then(() => setDataTick((n) => n + 1)); // re-render t() calls once strings arrive
   }, [lang]);
+  // Hide amounts (eye button). Stays on this device only, so it is remembered the next time the app opens.
+  const [hideAmounts, setHideAmounts] = useState(() => read('evenly-hide-amounts', '0') === '1');
+  setAmountsHidden(hideAmounts); // before children render, so no amount flashes on screen
+  const toggleAmounts = useCallback((force) => {
+    setHideAmounts((cur) => {
+      const next = typeof force === 'boolean' ? force : !cur;
+      write('evenly-hide-amounts', next ? '1' : '0');
+      return next;
+    });
+  }, []);
   const themeRef = useRef(theme);
   themeRef.current = theme;
 
@@ -69,7 +80,7 @@ export function SettingsProvider({ children }) {
 
   const t = useCallback((key) => translate(lang, key), [lang]);
 
-  const value = useMemo(() => ({ theme, isDark: theme === 'dark', toggleTheme, lang, setLang, t, applyServerPrefs }), [theme, toggleTheme, lang, setLang, t, applyServerPrefs]);
+  const value = useMemo(() => ({ theme, isDark: theme === 'dark', toggleTheme, hideAmounts, toggleAmounts, lang, setLang, t, applyServerPrefs }), [theme, toggleTheme, hideAmounts, toggleAmounts, lang, setLang, t, applyServerPrefs]);
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 

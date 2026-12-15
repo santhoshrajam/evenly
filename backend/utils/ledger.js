@@ -62,8 +62,11 @@ function computePairwise(expenses, shares, payments) {
 }
 
 /**
- * Greedy debt simplification: repeatedly match the largest debtor with the largest creditor.
+ * Debt simplification: line people up in a fixed order and match them one after another.
  * Produces at most (n-1) transfers and settles every balance exactly.
+ *
+ * The order must NOT depend on the amounts. Then paying one debt, in full or in part, never changes who anybody
+ * else owes. (Sorting by size made debts jump to a different friend after each payment.)
  */
 function simplifyDebts(net) {
   const creditors = [];
@@ -72,7 +75,7 @@ function simplifyDebts(net) {
     if (v > 0) creditors.push({ u, v });
     else if (v < 0) debtors.push({ u, v: -v });
   });
-  const order = (a, b) => (b.v - a.v) || (a.u < b.u ? -1 : 1);
+  const order = (a, b) => (a.u < b.u ? -1 : 1);
   const plan = [];
   creditors.sort(order);
   debtors.sort(order);

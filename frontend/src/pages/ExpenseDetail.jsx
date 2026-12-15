@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, FileText, History, IndianRupee, Lock, Pencil, Trash2 } from 'lucide-react';
 import { Expenses, errMsg } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
+import { useSettings } from '../context/SettingsContext';
 import { usePageMeta } from '../context/PageContext';
 import { useToast } from '../context/ToastContext';
 import { useRealtime } from '../context/RealtimeContext';
@@ -11,7 +12,7 @@ import SecureImage from '../components/SecureImage';
 import { ConfirmDialog } from '../components/Modal';
 import { Field, Input } from '../components/Form';
 import { ErrorState, PageLoader } from '../components/StateViews';
-import { inr } from '../utils/money';
+import { inr, maskText } from '../utils/money';
 import { fmtDate, timeAgo } from '../utils/date';
 import { badge, btnDanger, btnOutline, btnPrimary, btnSoft, card, cx, pageMain, textMain, textMuted, textPrimary } from '../utils/ui';
 
@@ -30,6 +31,7 @@ export default function ExpenseDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { t } = useSettings();
   const { bump } = useRealtime();
   const { data, loading, error, reload } = useAsync(() => Promise.all([Expenses.get(id), Expenses.audit(id)]).then(([e, a]) => ({ ...e, audit: a.entries })), [id]);
   const [confirmDel, setConfirmDel] = useState(false);
@@ -69,6 +71,7 @@ export default function ExpenseDetail() {
   };
 
   const valueLabel = (p) => {
+    if (p.hidden) return null;
     if (e.splitMode === 'percent') return `${p.inputValue}%`;
     if (e.splitMode === 'shares') return `${p.inputValue} share${p.inputValue === 1 ? '' : 's'}`;
     return null;
@@ -126,7 +129,7 @@ export default function ExpenseDetail() {
         {e.participants.map((p, i) => (
           <div key={p.user.id} className={cx('flex items-center justify-between py-1', i && 'border-t border-light-outline-variant dark:border-dark-outline-variant')}>
             <span className={cx('font-body text-body-md', textMain)}>{p.user.name}{valueLabel(p) ? <span className={textMuted}> · {valueLabel(p)}</span> : null}</span>
-            <span className={cx('font-mono text-body-md tabular-nums', textMain)}>{inr(p.amountPaise, { decimals: true })}</span>
+            {p.hidden ? <span className={cx('inline-flex items-center gap-1 font-body text-body-sm', textMuted)}><Lock size={13} aria-hidden="true" /> {t('Private')}</span> : <span className={cx('font-mono text-body-md tabular-nums', textMain)}>{inr(p.amountPaise, { decimals: true })}</span>}
           </div>
         ))}
       </div>
@@ -165,7 +168,7 @@ export default function ExpenseDetail() {
               <p className={cx('font-body text-body-sm', textMain)}><strong>{a.actor ? a.actor.name : 'Someone'}</strong> {ACTION_LABEL[a.action] || a.action} · <span className={textMuted}>{timeAgo(a.at)}</span></p>
               {a.reason && <p className={cx('font-body text-body-sm italic', textMuted)}>“{a.reason}”</p>}
               {['updated', 'corrected', 'correction_created'].includes(a.action) && a.changes.map((c) => (
-                <p key={c.field} className={cx('font-mono text-body-sm break-words', textMuted)}>{c.field}: {String(c.from ?? '—')} → {String(c.to ?? '—')}</p>
+                <p key={c.field} className={cx('font-mono text-body-sm break-words', textMuted)}>{c.field}: {maskText(String(c.from ?? '—'))} → {maskText(String(c.to ?? '—'))}</p>
               ))}
             </div>
           </div>

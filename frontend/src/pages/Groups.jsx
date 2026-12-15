@@ -49,7 +49,7 @@ export default function Groups() {
         </EmptyState>
       )}
       {data && data.groups.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {data.groups.map((g) => <GroupCard key={g.id} group={g} variant="list" onTogglePin={togglePin} />)}
         </div>
       )}

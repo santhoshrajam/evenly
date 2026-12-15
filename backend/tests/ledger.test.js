@@ -80,3 +80,23 @@ test('receipt parser picks merchant, grand total and date', () => {
   assert.equal(r.amount, '2400.00');
   assert.equal(r.date, '2026-12-07');
 });
+
+test('paying one friend never changes what anybody else owes (2 to 23 people, any order, part payments too)', () => {
+  for (let n = 2; n <= 23; n += 1) {
+    const people = Array.from({ length: n }, (_, i) => `p${String(i).padStart(2, '0')}`);
+    const exps = Array.from({ length: 4 }, () => ({ paidBy: people[Math.floor(Math.random() * n)], amount: 1 + Math.floor(Math.random() * 1_000_000), members: people }));
+    const { E, S } = build(exps);
+    const paid = [];
+    let plan = simplifyDebts(computeNetBalances(E, S, paid));
+    assert.ok(plan.length <= n - 1);
+    while (plan.length) {
+      const e = plan[Math.floor(Math.random() * plan.length)];
+      const amount = Math.random() > 0.5 ? e.amountPaise : Math.ceil(e.amountPaise / 2);
+      paid.push({ from: e.from, to: e.to, amountPaise: amount, status: 'confirmed' });
+      const next = simplifyDebts(computeNetBalances(E, S, paid));
+      const expected = plan.map((x) => (x === e ? { ...x, amountPaise: x.amountPaise - amount } : x)).filter((x) => x.amountPaise > 0);
+      assert.deepEqual(next, expected);
+      plan = next;
+    }
+  }
+});

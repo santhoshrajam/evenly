@@ -5,7 +5,11 @@
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+/** Evenly never sends more than this many reminders for one unpaid amount. After that, it is up to the people. */
+const REMINDER_CAP = 3;
 const FREQUENCY_DAYS = { daily: 1, every_2_days: 2, weekly: 7 };
+
+const capFor = (rule) => Math.min(rule.maxReminders || REMINDER_CAP, REMINDER_CAP);
 
 /** No automatic reminders between 9 pm and 9 am India time. */
 function isQuietHour(now) {
@@ -36,7 +40,7 @@ function decideReminder({ rule, state, owedPaise, pendingPaise = 0, now }) {
   if (duePaise <= 0) return { send: false, reason: 'awaiting-confirmation' };
   const days = daysBetween(state.debtSince, now);
   if (days < rule.afterDays) return { send: false, reason: 'not-due-yet', days };
-  if ((state.remindersSent || 0) >= rule.maxReminders) return { send: false, reason: 'max-reached', days };
+  if ((state.remindersSent || 0) >= capFor(rule)) return { send: false, reason: 'max-reached', days };
   const gap = (FREQUENCY_DAYS[rule.frequency] || 2) * DAY_MS;
   if (state.lastSentAt && now.getTime() - new Date(state.lastSentAt).getTime() < gap) return { send: false, reason: 'repeat-wait', days };
   return { send: true, reason: 'due', tone: toneFor(rule, state.remindersSent || 0), days, duePaise };
@@ -45,7 +49,7 @@ function decideReminder({ rule, state, owedPaise, pendingPaise = 0, now }) {
 /** When the next automatic reminder is due (for display), or null if none will be sent. */
 function nextReminderAt(rule, state) {
   if (!rule || !rule.enabled || !state) return null;
-  if ((state.remindersSent || 0) >= rule.maxReminders) return null;
+  if ((state.remindersSent || 0) >= capFor(rule)) return null;
   const first = new Date(new Date(state.debtSince).getTime() + rule.afterDays * DAY_MS);
   if (!state.lastSentAt) return first;
   const again = new Date(new Date(state.lastSentAt).getTime() + (FREQUENCY_DAYS[rule.frequency] || 2) * DAY_MS);
@@ -70,9 +74,13 @@ function reconcileStates(states, debts, now) {
     const s = byDebtor.get(debtor);
     if (!s) create.push({ debtor, debtSince: d.since || now, lastAmountPaise: d.amountPaise });
     // Amount changed (new expense or a part-payment): still the same unpaid debt, so debtSince is kept.
-    else if (s.lastAmountPaise !== d.amountPaise) update.push({ debtor, lastAmountPaise: d.amountPaise });
+    // A NEW bill a week or more after the last reminder starts a fresh count; a daily bill never does.
+    else if (s.lastAmountPaise !== d.amountPaise) {
+      const fresh = d.amountPaise > s.lastAmountPaise && s.lastSentAt && now.getTime() - new Date(s.lastSentAt).getTime() >= 7 * DAY_MS;
+      update.push({ debtor, lastAmountPaise: d.amountPaise, ...(fresh ? { resetCount: true } : {}) });
+    }
   });
   return { create, update, remove: [...byDebtor.keys()].filter((d) => !seen.has(d)) };
 }
 
-module.exports = { DAY_MS, FREQUENCY_DAYS, isQuietHour, daysBetween, toneFor, decideReminder, nextReminderAt, reconcileStates };
+module.exports = { REMINDER_CAP, capFor, DAY_MS, FREQUENCY_DAYS, isQuietHour, daysBetween, toneFor, decideReminder, nextReminderAt, reconcileStates };

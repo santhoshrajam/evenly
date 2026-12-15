@@ -5,7 +5,7 @@ const adminAuditLogSchema = new mongoose.Schema(
   {
     admin: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
     adminEmail: { type: String },
-    action: { type: String, required: true }, // e.g. user.suspend, payout.mark_paid, admin.create, auth.login_failed
+    action: { type: String, required: true }, // e.g. user.suspend, admin.create, auth.login_failed
     targetType: { type: String, enum: ['user', 'group', 'payment', 'admin', 'system'], default: 'system' },
     targetId: { type: String },
     details: { type: mongoose.Schema.Types.Mixed },

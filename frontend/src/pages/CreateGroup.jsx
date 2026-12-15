@@ -152,7 +152,7 @@ export default function CreateGroup() {
             <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
               {contacts.map((c) => (
                 <label key={c.id} className={rowCls}>
-                  <span className={cx('font-body text-body-md inline-flex items-center gap-2.5', textMain)}><Avatar user={c} size="w-9 h-9" />{c.name}{c.phone ? ` · ${c.phone}` : ''}</span>
+                  <span className={cx('font-body text-body-md inline-flex items-center gap-2.5', textMain)}><Avatar user={c} size="w-9 h-9" />{c.name}</span>
                   <input type="checkbox" checked={!!picked[c.id]} onChange={() => setPicked({ ...picked, [c.id]: !picked[c.id] })} className="w-5 h-5 rounded text-light-primary" />
                 </label>
               ))}

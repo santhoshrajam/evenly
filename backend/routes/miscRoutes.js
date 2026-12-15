@@ -1,11 +1,13 @@
 const express = require('express');
-const { memory } = require('../middleware/upload');
+const { memory, parseMultipartJson } = require('../middleware/upload');
+const { aiLimiter } = require('../middleware/security');
 const activity = require('../controllers/activityController');
 const rewards = require('../controllers/rewardController');
 const notifications = require('../controllers/notificationController');
 const chats = require('../controllers/chatController');
 const reminders = require('../controllers/reminderController');
 const ocr = require('../controllers/ocrController');
+const insights = require('../controllers/insightsController');
 
 const activityRouter = express.Router();
 activityRouter.get('/', activity.activity);
@@ -35,5 +37,10 @@ reminderRouter.delete('/:id', reminders.deleteSchedule);
 const uploadRouter = express.Router();
 uploadRouter.get('/ocr/status', ocr.status);
 uploadRouter.post('/ocr/scan', memory.single('receipt'), ocr.scan);
+uploadRouter.post('/ai/bill', aiLimiter, memory.single('receipt'), parseMultipartJson, ocr.aiBill);
 
-module.exports = { activityRouter, rewardRouter, notificationRouter, chatRouter, reminderRouter, uploadRouter };
+const insightsRouter = express.Router();
+insightsRouter.get('/spending', insights.spending);
+insightsRouter.post('/trip-pack', insights.tripPack);
+
+module.exports = { activityRouter, rewardRouter, notificationRouter, chatRouter, reminderRouter, uploadRouter, insightsRouter };

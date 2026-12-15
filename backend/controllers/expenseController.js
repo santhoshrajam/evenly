@@ -63,9 +63,15 @@ async function loadVisibleExpense(expenseId, userId) {
   return { exp, ...ctx };
 }
 
-async function serialize(exp, viewerId, isHost) {
+/**
+ * Privacy: what each person owes on a bill is shown to the payer (they are owed it) and to the person themself.
+ * Other members see who was there, not the amounts. `forEdit` is used only by the host's edit form.
+ */
+async function serialize(exp, viewerId, isHost, { forEdit = false } = {}) {
   const parts = await ExpenseParticipant.find({ expense: exp._id }).populate('user').lean();
   const viewer = String(viewerId);
+  const seesAll = String(exp.paidBy) === viewer || String(exp.createdBy) === viewer || (forEdit && isHost);
+  const canSeeShare = (p) => seesAll || String(p.user && p.user._id) === viewer;
   const viewerShare = (parts.find((p) => String(p.user && p.user._id) === viewer) || {}).amountPaise || 0;
   const owesPayer = exp.status === 'active' && viewerShare > 0 && String(exp.paidBy) !== viewer;
   const [paidBy, createdBy, group, ledger] = await Promise.all([
@@ -94,7 +100,9 @@ async function serialize(exp, viewerId, isHost) {
     isPrivate: exp.isPrivate,
     status: exp.status,
     source: exp.source,
-    participants: parts.map((p) => ({ user: User.toPublic(p.user), amountPaise: p.amountPaise, inputValue: p.inputValue })),
+    participants: parts.map((p) => (canSeeShare(p)
+      ? { user: User.toPublic(p.user), amountPaise: p.amountPaise, inputValue: p.inputValue }
+      : { user: User.toPublic(p.user), amountPaise: null, inputValue: null, hidden: true })),
     mySharePaise: (parts.find((p) => String(p.user && p.user._id) === String(viewerId)) || {}).amountPaise || 0,
     attachments: (exp.attachments || []).map((a) => ({ id: String(a._id), originalName: a.originalName, mimeType: a.mimeType, size: a.size, uploadedAt: a.uploadedAt })),
     canEdit: isHost && exp.status === 'active',
@@ -212,7 +220,7 @@ const createExpense = asyncHandler(async (req, res) => {
 /** GET /api/expenses/:id */
 const getExpense = asyncHandler(async (req, res) => {
   const { exp, isHost } = await loadVisibleExpense(req.params.id, req.user._id);
-  const out = await serialize(exp, req.user._id, isHost);
+  const out = await serialize(exp, req.user._id, isHost, { forEdit: req.query.edit === '1' });
   out.requiresCorrectionForFinancialEdits = exp.status === 'active' ? await lockedByConfirmedPayments(exp) : false;
   res.json({ expense: out });
 });
@@ -355,10 +363,14 @@ const downloadAttachment = asyncHandler(async (req, res) => {
 /** GET /api/expenses/:id/audit */
 const auditLog = asyncHandler(async (req, res) => {
   const { exp } = await loadVisibleExpense(req.params.id, req.user._id);
+  const uid = String(req.user._id);
+  const seesAll = String(exp.paidBy) === uid || String(exp.createdBy) === uid;
+  // The 'split' line lists everyone's amounts, so only the payer and the person who added the bill see it
+  const safe = (changes) => (changes || []).map((c) => (c.field === 'split' && !seesAll ? { field: 'split', from: 'changed', to: 'amounts are private' } : c));
   const ids = [exp._id, exp.correctionOf, exp.correctedBy].filter(Boolean);
   const logs = await ExpenseAuditLog.find({ expense: { $in: ids } }).sort({ createdAt: -1 }).populate('actor', 'name avatarPath status').lean();
   res.json({
-    entries: logs.map((l) => ({ id: String(l._id), expenseId: String(l.expense), action: l.action, actor: User.toPublic(l.actor), changes: l.changes, reason: l.reason || null, relatedExpense: l.relatedExpense ? String(l.relatedExpense) : null, at: l.createdAt })),
+    entries: logs.map((l) => ({ id: String(l._id), expenseId: String(l.expense), action: l.action, actor: User.toPublic(l.actor), changes: safe(l.changes), reason: l.reason || null, relatedExpense: l.relatedExpense ? String(l.relatedExpense) : null, at: l.createdAt })),
   });
 });
 

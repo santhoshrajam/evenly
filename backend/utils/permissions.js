@@ -1,11 +1,11 @@
 /**
  * Role-based access control for the admin dashboard.
  *   support    → read-only (look up users, groups, transactions; view reports & audit log)
- *   admin      → + suspend/reactivate users, force logout, edit profiles, record payouts, export data
+ *   admin      → + suspend/reactivate users, force logout, edit profiles, export data
  *   superadmin → + delete users, manage admin accounts
  */
-const READ = ['stats:read', 'users:read', 'groups:read', 'transactions:read', 'payouts:read', 'reports:read', 'audit:read'];
-const ADMIN = [...READ, 'users:suspend', 'users:logout', 'users:edit', 'payouts:manage', 'transactions:export', 'reports:export'];
+const READ = ['stats:read', 'users:read', 'groups:read', 'transactions:read', 'reports:read', 'audit:read'];
+const ADMIN = [...READ, 'users:suspend', 'users:logout', 'users:edit', 'transactions:export', 'reports:export'];
 const SUPER = [...ADMIN, 'users:delete', 'admins:manage'];
 
 const MATRIX = { support: new Set(READ), admin: new Set(ADMIN), superadmin: new Set(SUPER) };

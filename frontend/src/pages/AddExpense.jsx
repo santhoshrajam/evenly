@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Lock, ScanLine } from 'lucide-react';
+import { Lock, ScanLine, Sparkles } from 'lucide-react';
 import { Expenses, Groups, Ocr, errCode, errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -14,9 +14,10 @@ import { ConfirmDialog } from '../components/Modal';
 import { EmptyState, ErrorState, PageLoader, Spinner } from '../components/StateViews';
 import { CATEGORIES } from '../utils/constants';
 import { defaultValues, previewSplit } from '../utils/splits';
-import { inr, paiseToInput, tryPaise } from '../utils/money';
+import { sharesFromBill } from '../utils/bill';
+import { inrShow as inr, paiseToInput, tryPaise } from '../utils/money';
 import { todayISO, toISODate } from '../utils/date';
-import { btnPrimary, card, cardVariant, cx, pageMain, segActive, segIdle, textError, textMain, textMuted } from '../utils/ui';
+import { btnPrimary, btnSecondary, btnSoft, card, cardVariant, cx, pageMain, segActive, segIdle, textError, textMain, textMuted } from '../utils/ui';
 import { toJpeg } from '../utils/image';
 
 const MODES = [['equal', 'Equal'], ['exact', 'Exact'], ['percent', 'Percent'], ['shares', 'Shares']];
@@ -56,6 +57,9 @@ export default function AddExpense() {
   const [source, setSource] = useState('manual');
 
   const [ocrAvailable, setOcrAvailable] = useState(true);
+  const [aiOn, setAiOn] = useState(false);
+  const [sentence, setSentence] = useState('');
+  const [aiBill, setAiBill] = useState(null); // what the AI read, waiting for the person to check it
   const [scanning, setScanning] = useState(false);
   const [review, setReview] = useState(null);
   const scanRef = useRef(null);
@@ -70,13 +74,13 @@ export default function AddExpense() {
 
   // Load groups (and the expense when editing)
   useEffect(() => {
-    Ocr.status().then((s) => setOcrAvailable(s.available)).catch(() => setOcrAvailable(false));
+    Ocr.status().then((s) => { setOcrAvailable(s.available || s.ai); setAiOn(!!s.ai); }).catch(() => setOcrAvailable(false));
     (async () => {
       try {
         const g = await Groups.list();
         setGroups(g.groups);
         if (isEdit) {
-          const { expense } = await Expenses.get(editId);
+          const { expense } = await Expenses.get(editId, true);
           setOriginal(expense);
           setGroupId(expense.groupId);
         } else if (!groupId && g.groups[0]) setGroupId(g.groups[0].id);
@@ -151,6 +155,11 @@ export default function AddExpense() {
     setSelected(sel);
     resetValues(mode, sel);
   };
+  const toggleAll = (everyone) => {
+    const sel = Object.fromEntries(members.map((m) => [m.id, everyone || !!m.isYou]));
+    setSelected(sel);
+    resetValues(mode, sel);
+  };
   const changeAmount = (v) => {
     setAmount(v);
     if (mode === 'exact' || mode === 'equal') resetValues(mode, selected, tryPaise(v) || 0);
@@ -173,6 +182,10 @@ export default function AddExpense() {
       toast('Photo attached. Receipt scanning is not configured on this server – please fill in the details.');
       return;
     }
+    if (aiOn) {
+      await readWithAi(f);
+      return;
+    }
     setScanning(true);
     try {
       const r = await Ocr.scan(f);
@@ -184,6 +197,52 @@ export default function AddExpense() {
     } finally {
       setScanning(false);
     }
+  };
+
+  // ── AI bill reader: photo and/or a sentence → items → the person checks → shares (worked out here, not by the AI) ──
+  const readWithAi = async (file) => {
+    setScanning(true);
+    try {
+      const r = await Ocr.ai(groupId, sentence.trim(), file);
+      if (!r.totalPaise) {
+        if (file) setFiles((x) => [...x, file].slice(0, 5));
+        toast(r.unsure || 'No amount found. Please fill in the bill by hand.');
+        return;
+      }
+      setAiBill({ ...r, file: file || null });
+    } catch (err) {
+      if (file) setFiles((x) => [...x, file].slice(0, 5));
+      toast(`${errMsg(err)}${file ? ' The photo was attached.' : ''}`);
+    } finally {
+      setScanning(false);
+    }
+  };
+  const toggleEater = (i, id) => setAiBill((b) => ({
+    ...b,
+    items: b.items.map((it, k) => {
+      if (k !== i) return it;
+      const now = it.userIds.length ? it.userIds : members.map((m) => m.id); // nobody named = everyone
+      const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+      return next.length ? { ...it, userIds: next.length === members.length ? [] : next } : it; // somebody must have had it
+    }),
+  }));
+  const aiShares = aiBill ? sharesFromBill(aiBill, members.map((m) => m.id)) : {};
+  const applyAi = () => {
+    const ids = Object.keys(aiShares);
+    const sel = {};
+    members.forEach((m) => { sel[m.id] = ids.includes(m.id); });
+    setSelected(sel);
+    setMode('exact');
+    setAmount(paiseToInput(aiBill.totalPaise));
+    setValues(Object.fromEntries(ids.map((id) => [id, paiseToInput(aiShares[id])])));
+    if (aiBill.merchant) setTitle(aiBill.merchant);
+    if (aiBill.category) setCategory(aiBill.category);
+    if (aiBill.date && aiBill.date <= todayISO()) setDate(aiBill.date);
+    if (!notes.trim()) setNotes((sentence.trim() || aiBill.items.map((it) => it.name).join(', ')).slice(0, 200));
+    if (aiBill.file) setFiles((x) => (x.includes(aiBill.file) ? x : [...x, aiBill.file].slice(0, 5)));
+    setSource('ocr');
+    setAiBill(null);
+    toast('Filled in. Check it, then save.');
   };
 
   const applyScan = () => {
@@ -275,18 +334,72 @@ export default function AddExpense() {
   return (
     <main className={pageMain}>
       {/* Evenly Smart */}
-      <div className={cx(cardVariant, 'p-4 flex items-center justify-between gap-3', params.get('scan') && 'ring-2 ring-light-primary dark:ring-dark-primary')}>
-        <div>
-          <p className={cx('font-title text-title-md', textMain)}>{t('Evenly Smart')}</p>
-          <p className={cx('font-body text-body-sm', textMuted)}>
-            {scanning ? 'Reading your bill…' : review ? 'Receipt scanned — review extracted details below' : ocrAvailable ? 'Scan receipt to extract & review' : 'OCR not configured – the photo will be attached'}
-          </p>
+      {!isEdit && (
+        <div className={cx(cardVariant, 'p-4 flex flex-col gap-3', params.get('scan') && 'ring-2 ring-light-primary dark:ring-dark-primary')}>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className={cx('font-title text-title-md', textMain)}>{t('Evenly Smart')}</p>
+              <p className={cx('font-body text-body-sm', textMuted)} aria-live="polite">
+                {scanning ? t('Reading your bill…') : aiOn ? t('AI reads the bill. You check it.') : ocrAvailable ? t('Scan receipt to extract & review') : t('OCR not configured – the photo will be attached')}
+              </p>
+            </div>
+            <button ref={scanBtnRef} type="button" disabled={scanning || (aiOn && !group)} onClick={() => scanRef.current.click()} className={cx(btnPrimary, 'px-4 py-2 text-label-md shrink-0 inline-flex items-center gap-1.5')}>
+              {scanning ? <Spinner /> : <ScanLine size={16} aria-hidden="true" />} {t('Scan Bill')}
+            </button>
+            <input ref={scanRef} type="file" accept="image/*" hidden onChange={onScanFile} />
+          </div>
+          {aiOn && (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="aiNote" className={cx('font-label text-label-md', textMuted)}>{t('Who had what? (optional)')}</label>
+              <textarea id="aiNote" rows={2} maxLength={400} value={sentence} onChange={(e) => setSentence(e.target.value)} placeholder="e.g., Dinner 1600, Tasha had drinks 200" className={cx('w-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md', textMain)} />
+              {sentence.trim().length >= 5 && (
+                <button type="button" disabled={scanning || !group} onClick={() => readWithAi(null)} className={cx(btnSecondary, 'self-start px-4 py-2 text-label-md inline-flex items-center gap-1.5')}><Sparkles size={16} aria-hidden="true" /> {t('Split from this note')}</button>
+              )}
+              <p className={cx('font-body text-body-sm', textMuted)}>{t('The photo, your note and first names are sent to Google’s AI to read the bill. Phone numbers and balances are not.')}</p>
+            </div>
+          )}
         </div>
-        <button ref={scanBtnRef} type="button" disabled={scanning} onClick={() => scanRef.current.click()} className={cx(btnPrimary, 'px-4 py-2 text-label-md shrink-0 inline-flex items-center gap-1.5')}>
-          {scanning ? <Spinner /> : <ScanLine size={16} aria-hidden="true" />} {t('Scan Bill')}
-        </button>
-        <input ref={scanRef} type="file" accept="image/*" hidden onChange={onScanFile} />
-      </div>
+      )}
+
+      {/* Check what the AI read */}
+      {aiBill && group && (
+        <section className={cx(card, 'p-4 flex flex-col gap-3')} aria-labelledby="aiHead">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="aiHead" className={cx('font-title text-title-md', textMain)}>{t('Check what the AI read')}</h2>
+            <span className={cx('font-headline text-title-lg tabular-nums', textMain)}>{inr(aiBill.totalPaise)}</span>
+          </div>
+          {(aiBill.unsure || (aiBill.items.length > 0 && !aiBill.addsUp)) && (
+            <p role="status" className="rounded-lg bg-pending-container text-on-pending-container p-3 font-body text-body-sm">
+              {aiBill.unsure || `The items and the total differ by ${inr(Math.abs(aiBill.differencePaise))}. Check the bill before you use this.`}
+            </p>
+          )}
+          {aiBill.items.length > 0 && <p className={cx('font-body text-body-sm', textMuted)}>{t('Tap a name to change who had it.')}</p>}
+          {aiBill.items.map((it, i) => (
+            <div key={`${it.name}-${i}`} className="flex flex-col gap-1.5 border-t border-light-outline-variant dark:border-dark-outline-variant pt-2.5">
+              <div className="flex justify-between gap-3">
+                <span className={cx('font-body text-body-md min-w-0 truncate', textMain)}>{it.name}{it.quantity > 1 ? ` × ${it.quantity}` : ''}</span>
+                <span className={cx('font-body text-body-md tabular-nums', textMain)}>{inr(it.amountPaise)}</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {members.map((m) => {
+                  const on = !it.userIds.length || it.userIds.includes(m.id);
+                  return <button key={m.id} type="button" aria-pressed={on} onClick={() => toggleEater(i, m.id)} className={cx('min-h-[36px] px-3 rounded-full border font-label text-label-sm', on ? 'border-light-primary bg-light-primary-container text-light-primary dark:border-dark-primary dark:bg-dark-primary-container dark:text-dark-primary font-bold' : cx('border-light-outline-variant dark:border-dark-outline-variant', textMuted))}>{on ? '✓ ' : ''}{m.isYou ? t('You') : m.name.split(' ')[0]}</button>;
+                })}
+              </div>
+            </div>
+          ))}
+          {aiBill.taxPaise + aiBill.servicePaise > 0 && <p className={cx('font-body text-body-sm tabular-nums', textMuted)}>{t('Tax and service charge')}: {inr(aiBill.taxPaise + aiBill.servicePaise)}. {t('Shared in line with what each person had.')}</p>}
+          <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low p-3 flex flex-col gap-1">
+            {members.filter((m) => aiShares[m.id]).map((m) => (
+              <p key={m.id} className={cx('flex justify-between font-body text-body-md tabular-nums', textMain)}><span>{m.isYou ? t('You') : m.name}</span><span>{inr(aiShares[m.id], { decimals: true })}</span></p>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { if (aiBill.file) setFiles((x) => [...x, aiBill.file].slice(0, 5)); setAiBill(null); }} className={cx(btnSoft, 'flex-1 py-2.5 text-label-md')}>{t('Fill in by hand')}</button>
+            <button type="button" onClick={applyAi} className={cx(btnPrimary, 'flex-1 py-2.5 text-label-md')}>{t('Use this split')}</button>
+          </div>
+        </section>
+      )}
 
       {/* Review Extracted Details Step */}
       {review && (
@@ -364,7 +477,7 @@ export default function AddExpense() {
       <div className={cx(card, 'p-4 flex flex-col gap-3')}>
         <div className="flex items-center justify-between gap-2">
           <h2 className={cx('font-title text-title-md', textMain)}>{t('Split Method')}</h2>
-          <span className={cx('px-2.5 py-1 rounded-full font-mono text-label-sm tabular-nums', preview.valid ? 'bg-success-container text-on-success-container' : 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container')}>{preview.message}</span>
+          <span className={cx('px-2.5 py-1 rounded-full font-mono text-label-sm tabular-nums', preview.valid ? 'bg-success-container text-on-success-container' : !totalPaise && !submitted ? cx('bg-light-surface-container dark:bg-dark-surface-container', textMuted) : 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container')}>{preview.message}</span>
         </div>
         <div className="grid grid-cols-4 gap-1 p-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low" role="tablist">
           {MODES.map(([m, l]) => (
@@ -372,6 +485,12 @@ export default function AddExpense() {
           ))}
         </div>
 
+        {group && members.length > 2 && (
+          <div className="flex items-center justify-between gap-2">
+            <span className={cx('font-body text-body-sm tabular-nums', textMuted)}>{activeIds.length} {t('of')} {members.length} {t('people')}</span>
+            <button type="button" onClick={() => toggleAll(activeIds.length !== members.length)} className="min-h-[36px] px-1 font-label text-label-md font-bold text-light-primary dark:text-dark-primary">{activeIds.length === members.length ? t('Only me') : t('Select everyone')}</button>
+          </div>
+        )}
         {!group ? <Spinner /> : (
           <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
             {members.map((m) => {
@@ -383,19 +502,21 @@ export default function AddExpense() {
                     <span className={cx('font-body text-body-md truncate', textMain)}>{m.isYou ? `${m.name} (You)` : m.name}</span>
                   </label>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={cx('font-mono text-body-sm', textMuted)}>{UNIT[mode]}</span>
+                    {mode !== 'equal' && <span className={cx('font-mono text-body-sm', textMuted)}>{UNIT[mode]}</span>}
+                    {mode !== 'equal' && (
                     <input
                       type="number"
                       inputMode="decimal"
                       step="0.01"
                       aria-label={`${m.name} ${mode} value`}
-                      value={!on ? '0.00' : mode === 'equal' ? paiseToInput(amountFor(m.id)) : values[m.id] ?? ''}
-                      readOnly={mode === 'equal'}
+                      value={!on ? '0.00' : values[m.id] ?? ''}
                       disabled={!on}
                       onChange={(e) => setValues({ ...values, [m.id]: e.target.value })}
                       className={cx('w-20 min-h-[44px] text-right rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1 font-mono text-mono-md tabular-nums disabled:opacity-40', textMain)}
                     />
-                    <span className={cx('font-mono text-body-sm w-20 text-right tabular-nums', textMuted)}>{inr(on ? amountFor(m.id) : 0, { decimals: true })}</span>
+                    )}
+                    {/* Exact: the box already shows the amount, so it isn't repeated */}
+                    {mode !== 'exact' && <span className={cx('font-mono text-body-sm min-w-[4.5rem] text-right tabular-nums', mode === 'equal' && on ? textMain : textMuted)}>{inr(on ? amountFor(m.id) : 0, { decimals: true })}</span>}
                   </div>
                 </div>
               );

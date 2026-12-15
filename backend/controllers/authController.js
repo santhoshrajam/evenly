@@ -62,7 +62,6 @@ const providers = asyncHandler(async (req, res) => {
   res.json({
     phoneAuth: env.phoneAuth, // 'firebase' | 'server'
     otp: { mode: env.phoneAuth === 'firebase' ? 'firebase' : env.otp.provider, length: env.phoneAuth === 'firebase' ? 6 : env.otp.length, resendSeconds: env.otp.resendSeconds },
-    razorpay: env.razorpay.enabled ? { keyId: env.razorpay.keyId } : null,
     google: env.googleClientId ? { clientId: env.googleClientId } : null,
     apple: env.appleClientId ? { clientId: env.appleClientId } : null,
   });

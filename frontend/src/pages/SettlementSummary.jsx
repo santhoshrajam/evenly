@@ -36,13 +36,11 @@ export default function SettlementSummary() {
               <p className={cx('font-body text-body-sm', textMuted)}>Total group expenses</p>
               <p className={cx('font-display text-display-lg-mobile tabular-nums', textMain)}>{inr(data.totalSpentPaise)}</p>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-label-sm text-light-primary dark:text-dark-primary" title="Direct debts → simplified transfers">
-              {data.naiveTransactionCount} → {data.simplifiedTransactionCount} txns
-            </span>
           </div>
 
           <div className={cx(card, 'p-4 flex flex-col gap-2')}>
-            {data.plan.length === 0 && <p className={cx('font-body text-body-md', textMain)}>Everyone in {data.group.name} is settled up 🎉</p>}
+            {data.plan.length === 0 && <p className={cx('font-body text-body-md', textMain)}>{data.everyoneSettled ? `Everyone in ${data.group.name} is settled up 🎉` : t('You are settled up in this group 🎉')}</p>}
+            <p className={cx('font-body text-body-sm', textMuted)}>{t('Only you can see this. Other members see only their own.')}</p>
             {data.plan.map((e) => {
               const mine = e.from.id === user.id;
               const toMe = e.to.id === user.id;

@@ -31,8 +31,6 @@ const userSchema = new mongoose.Schema(
     },
     loginCount: { type: Number, default: 0 },
     lastLoginPlatform: { type: String },
-    // Razorpay Route linked account (only needed when RAZORPAY_ROUTE_ENABLED=true)
-    razorpayAccountId: { type: String, trim: true },
     onboardingCompleted: { type: Boolean, default: false },
     // Interactive help tour (coach marks on the Home screen) – completed or skipped
     tourCompleted: { type: Boolean, default: false },
@@ -83,7 +81,7 @@ userSchema.statics.toPublic = function toPublic(u) {
   if (!u) return null;
   return {
     id: String(u._id),
-    name: u.name || (u.phone ? `+91 ${u.phone.slice(-10, -5)} ${u.phone.slice(-5)}` : 'Member'),
+    name: u.name || (u.phone ? `+91 ••••• ${u.phone.slice(-5)}` : 'Member'),
     avatarUrl: u.avatarPath ? `/uploads/${u.avatarPath}` : null,
     status: u.status,
   };

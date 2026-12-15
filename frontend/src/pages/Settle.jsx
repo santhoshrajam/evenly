@@ -14,7 +14,7 @@ import StatusBadge from '../components/StatusBadge';
 import { copyText } from '../components/InviteCard';
 import { EmptyState, ErrorState, PageLoader } from '../components/StateViews';
 import { PAYMENT_NOTE_SUGGESTIONS } from '../utils/constants';
-import { inr, paiseToInput, tryPaise } from '../utils/money';
+import { inrShow as inr, paiseToInput, tryPaise } from '../utils/money';
 import { btnOutline, btnPrimary, btnSecondary, btnSoft, card, cx, pageMain, textError, textMain, textMuted } from '../utils/ui';
 
 /**
@@ -124,13 +124,13 @@ export default function Settle() {
   };
 
   const submitUtr = async () => {
-    if (!/^\d{12}$/.test(utr)) {
-      setErrors({ utr: 'Enter a valid 12-digit numeric UPI reference ID.' });
+    if (utr && !/^\d{12}$/.test(utr)) {
+      setErrors({ utr: 'The reference is 12 digits. You can also leave it empty.' });
       return;
     }
     setBusy(true);
     try {
-      const r = await Payments.submit(payment.id, utr);
+      const r = await Payments.submit(payment.id, utr || undefined);
       setPayment(r.payment);
       bump();
       setDone(true);
@@ -234,10 +234,10 @@ export default function Settle() {
             </a>
           )}
           <div className={cx(card, 'p-4 flex flex-col gap-3')}>
-            <Field label="UPI Reference ID (12-digit UTR)" htmlFor="utr" error={errors.utr} hint="Find it in your UPI app's transaction details after paying.">
+            <Field label="UPI reference (optional)" htmlFor="utr" error={errors.utr} hint={`The 12-digit number in your UPI app. It helps ${edge.to.name} find the payment.`}>
               <Input id="utr" inputMode="numeric" maxLength={12} value={utr} onChange={(e) => { setUtr(e.target.value.replace(/\D/g, '')); setErrors({}); }} placeholder="e.g., 434298112045" className="font-mono text-mono-md" invalid={!!errors.utr} />
             </Field>
-            <button type="button" disabled={busy} onClick={submitUtr} className={cx(btnSecondary, 'w-full py-3 text-label-md')}>{busy ? 'Submitting…' : 'Submit Payment Reference'}</button>
+            <button type="button" disabled={busy} onClick={submitUtr} className={cx(btnPrimary, 'w-full py-3 text-label-md')}>{busy ? 'Submitting…' : 'I’ve paid'}</button>
             <p className={cx('font-body text-body-sm', textMuted)}>EVENLY never marks a payment as successful on its own – {edge.to.name} confirms receipt before balances change.</p>
           </div>
         </>

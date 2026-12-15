@@ -1,11 +1,7 @@
 const router = require('express').Router();
 const c = require('../controllers/paymentController');
 
-const rz = require('../controllers/razorpayController');
 
-router.post('/razorpay/order', rz.createOrder);
-router.post('/razorpay/verify', rz.verify);
-router.post('/razorpay/:id/failed', rz.markFailed);
 router.post('/intent', c.createIntent);
 router.post('/cash', c.markPaid);
 router.get('/:id', c.getPayment);

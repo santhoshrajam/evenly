@@ -100,14 +100,13 @@ const changePassword = asyncHandler(async (req, res) => {
 const stats = asyncHandler(async (req, res) => {
   const since7 = new Date(Date.now() - 7 * 86400000);
   const since30 = new Date(Date.now() - 30 * 86400000);
-  const [byStatus, new7, new30, groups, expenseAgg, paymentAgg, payoutAgg, disputed] = await Promise.all([
+  const [byStatus, new7, new30, groups, expenseAgg, paymentAgg, disputed] = await Promise.all([
     User.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
     User.countDocuments({ createdAt: { $gte: since7 }, status: { $ne: 'invited' } }),
     User.countDocuments({ createdAt: { $gte: since30 }, status: { $ne: 'invited' } }),
     Group.countDocuments({}),
     Expense.aggregate([{ $match: { status: 'active' } }, { $group: { _id: null, n: { $sum: 1 }, total: { $sum: '$amountPaise' } } }]),
     Payment.aggregate([{ $group: { _id: { status: '$status', method: '$method' }, n: { $sum: 1 }, total: { $sum: '$amountPaise' } } }]),
-    Payment.aggregate([{ $match: { method: 'razorpay', status: 'confirmed', payoutStatus: 'pending' } }, { $group: { _id: null, n: { $sum: 1 }, total: { $sum: '$amountPaise' } } }]),
     Payment.countDocuments({ status: 'disputed' }),
   ]);
   const users = Object.fromEntries(byStatus.map((r) => [r._id, r.n]));
@@ -119,13 +118,11 @@ const stats = asyncHandler(async (req, res) => {
     payments: {
       settledCount: settled.reduce((a, r) => a + r.n, 0),
       settledPaise: settled.reduce((a, r) => a + r.total, 0),
-      onlinePaise: settled.filter((r) => r._id.method === 'razorpay').reduce((a, r) => a + r.total, 0),
       awaitingConfirmation: paymentAgg.filter((r) => r._id.status === 'awaiting_confirmation').reduce((a, r) => a + r.n, 0),
       failed: paymentAgg.filter((r) => r._id.status === 'failed').reduce((a, r) => a + r.n, 0),
       disputed,
     },
-    payouts: { pendingCount: payoutAgg[0] ? payoutAgg[0].n : 0, pendingPaise: payoutAgg[0] ? payoutAgg[0].total : 0 },
-    config: { phoneAuth: env.phoneAuth, razorpay: env.razorpay.enabled, razorpayRoute: env.razorpay.routeEnabled },
+    config: { phoneAuth: env.phoneAuth },
   });
 });
 
@@ -172,7 +169,7 @@ const getUser = asyncHandler(async (req, res) => {
   ]);
   res.json({
     user: {
-      ...userBrief(u), email: u.email || null, upiId: u.upiId || null, razorpayAccountId: u.razorpayAccountId || null, registration: u.registration || null,
+      ...userBrief(u), email: u.email || null, upiId: u.upiId || null, registration: u.registration || null,
       loginCount: u.loginCount || 0, lastLoginAt: u.lastLoginAt || null, lastLoginPlatform: u.lastLoginPlatform || null, createdAt: u.createdAt,
       suspendedAt: u.suspendedAt || null, suspendedReason: u.suspendedReason || null, onboardingCompleted: !!u.onboardingCompleted,
     },
@@ -182,19 +179,18 @@ const getUser = asyncHandler(async (req, res) => {
     payments: payments.map((p) => ({
       id: String(p._id), group: p.group ? p.group.name : '', direction: String(p.from._id) === String(u._id) ? 'out' : 'in',
       counterparty: String(p.from._id) === String(u._id) ? userBrief(p.to) : userBrief(p.from), amountPaise: p.amountPaise, status: p.status, method: p.method,
-      note: p.note, utr: p.utr || null, razorpayPaymentId: p.razorpayPaymentId || null, createdAt: p.createdAt,
+      note: p.note, utr: p.utr || null, createdAt: p.createdAt,
     })),
     expenses: expenses.map((e) => ({ id: String(e._id), title: e.title, group: e.group ? e.group.name : '', amountPaise: e.amountPaise, status: e.status, isPrivate: e.isPrivate, date: e.date })),
   });
 });
 
-/** PATCH /api/admin/users/:id { name?, upiId?, razorpayAccountId? } – account management */
+/** PATCH /api/admin/users/:id { name?, upiId? } – account management */
 const updateUser = asyncHandler(async (req, res) => {
   const data = parseWith(
     z.object({
       name: z.string().trim().min(2).max(60).optional(),
       upiId: z.union([upiId, z.literal('')]).optional(),
-      razorpayAccountId: z.union([z.string().trim().regex(/^acc_[A-Za-z0-9]{6,30}$/, 'Linked account IDs look like acc_XXXXXXXX'), z.literal('')]).optional(),
     }),
     req.body
   );
@@ -241,7 +237,7 @@ const deleteUser = asyncHandler(async (req, res) => {
   const snapshot = { userCode: u.userCode, name: u.name, phone: u.phone };
   await User.updateOne(
     { _id: u._id },
-    { $set: { name: 'Deleted user', status: 'deleted', deletedAt: new Date() }, $unset: { phone: 1, email: 1, firebaseUid: 1, googleId: 1, appleId: 1, upiId: 1, avatarPath: 1, razorpayAccountId: 1 }, $inc: { tokenVersion: 1 } }
+    { $set: { name: 'Deleted user', status: 'deleted', deletedAt: new Date() }, $unset: { phone: 1, email: 1, firebaseUid: 1, googleId: 1, appleId: 1, upiId: 1, avatarPath: 1 }, $inc: { tokenVersion: 1 } }
   );
   await GroupMember.updateMany({ user: u._id }, { $set: { status: 'left' } });
   await UserPreference.deleteOne({ user: u._id });
@@ -291,13 +287,12 @@ const getGroup = asyncHandler(async (req, res) => {
   });
 });
 
-/* ── transactions & payouts ────────────────────────────── */
+/* ── transactions ────────────────────────────── */
 
 async function transactionFilter(q) {
   const filter = { ...dateRange(q) };
   if (q.status) filter.status = String(q.status);
   if (q.method) filter.method = String(q.method);
-  if (q.payout) filter.payoutStatus = String(q.payout);
   const min = parseFloat(q.min);
   const max = parseFloat(q.max);
   if (Number.isFinite(min) || Number.isFinite(max)) {
@@ -310,19 +305,19 @@ async function transactionFilter(q) {
     const rx = new RegExp(escapeRegex(term), 'i');
     const users = await User.find({ $or: [{ name: rx }, { userCode: rx }, { phone: rx }] }, '_id').limit(200).lean();
     const ids = users.map((u) => u._id);
-    filter.$or = [{ utr: term }, { razorpayPaymentId: term }, { razorpayOrderId: term }, { note: rx }, { from: { $in: ids } }, { to: { $in: ids } }, ...(mongoose.isValidObjectId(term) ? [{ _id: term }] : [])];
+    filter.$or = [{ utr: term }, { note: rx }, { from: { $in: ids } }, { to: { $in: ids } }, ...(mongoose.isValidObjectId(term) ? [{ _id: term }] : [])];
   }
   return filter;
 }
 const txRow = (p) => ({
   id: String(p._id), createdAt: p.createdAt, group: p.group ? { id: String(p.group._id), name: p.group.name } : null,
   from: userBrief(p.from), to: userBrief(p.to), amountPaise: p.amountPaise, resolvedAmountPaise: p.resolvedAmountPaise ?? null, status: p.status, method: p.method,
-  note: p.note, utr: p.utr || null, razorpayOrderId: p.razorpayOrderId || null, razorpayPaymentId: p.razorpayPaymentId || null, gatewayMethod: p.gatewayMethod || null,
-  payoutStatus: p.payoutStatus, payoutReference: p.payoutReference || null, disputeReason: p.disputeReason || null, failureReason: p.failureReason || null,
+  note: p.note, utr: p.utr || null,
+  disputeReason: p.disputeReason || null,
   confirmedAt: p.confirmedAt || null,
 });
 
-/** GET /api/admin/transactions?status=&method=&payout=&from=&to=&min=&max=&q=&page= */
+/** GET /api/admin/transactions?status=&method=&from=&to=&min=&max=&q=&page= */
 const listTransactions = asyncHandler(async (req, res) => {
   const { page, limit, skip } = paging(req.query);
   const filter = await transactionFilter(req.query);
@@ -341,38 +336,12 @@ const exportTransactions = asyncHandler(async (req, res) => {
   const rows = items.map(txRow).map((t) => ({
     id: t.id, date: new Date(t.createdAt).toISOString(), group: t.group ? t.group.name : '', fromCode: t.from && t.from.userCode, fromName: t.from && t.from.name,
     toCode: t.to && t.to.userCode, toName: t.to && t.to.name, amount: paiseToRupeeString(t.amountPaise), status: t.status, method: t.method, note: t.note,
-    utr: t.utr || '', razorpayPaymentId: t.razorpayPaymentId || '', payoutStatus: t.payoutStatus, payoutReference: t.payoutReference || '',
+    utr: t.utr || '',
   }));
   await audit(req, 'transactions.export', { details: { filter: req.query, rows: rows.length } });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="EVENLY_transactions_${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(`﻿${toCsv(rows)}`);
-});
-
-/** GET /api/admin/payouts – online payments EVENLY collected that still need to reach the receiver */
-const listPayouts = asyncHandler(async (req, res) => {
-  const status = ['pending', 'paid_out', 'routed'].includes(req.query.status) ? req.query.status : 'pending';
-  const items = await Payment.find({ method: 'razorpay', status: 'confirmed', payoutStatus: status }).sort({ confirmedAt: 1 }).limit(500).populate('from to', 'name userCode phone upiId status').populate('group', 'name').lean();
-  const byReceiver = new Map();
-  items.forEach((p) => {
-    const k = String(p.to._id);
-    if (!byReceiver.has(k)) byReceiver.set(k, { receiver: { ...userBrief(p.to), upiId: p.to.upiId || null }, totalPaise: 0, payments: [] });
-    const r = byReceiver.get(k);
-    r.totalPaise += p.amountPaise;
-    r.payments.push(txRow(p));
-  });
-  res.json({ status, receivers: [...byReceiver.values()].sort((a, b) => b.totalPaise - a.totalPaise) });
-});
-
-/** POST /api/admin/payouts/mark { paymentIds: [], reference } – record a bank/UPI payout made to the receiver */
-const markPaidOut = asyncHandler(async (req, res) => {
-  const { paymentIds, reference } = parseWith(z.object({ paymentIds: z.array(objectId).min(1).max(200), reference: z.string().trim().min(3, 'Enter the payout reference (UTR / bank ref)').max(100) }), req.body);
-  const r = await Payment.updateMany(
-    { _id: { $in: paymentIds }, method: 'razorpay', status: 'confirmed', payoutStatus: 'pending' },
-    { $set: { payoutStatus: 'paid_out', payoutReference: reference, paidOutAt: new Date(), paidOutBy: req.admin._id } }
-  );
-  await audit(req, 'payout.mark_paid', { targetType: 'payment', details: { paymentIds, reference, updated: r.modifiedCount } });
-  res.json({ updated: r.modifiedCount });
 });
 
 /* ── reports ───────────────────────────────────────────── */
@@ -387,7 +356,7 @@ async function buildReport(q) {
   const day = (field) => ({ $dateToString: { format: '%Y-%m-%d', date: `$${field}`, timezone: tz } });
   const [signups, payments, expenses, methods, statuses, topGroups] = await Promise.all([
     User.aggregate([{ $match: { 'registration.at': { $gte: from, $lte: to } } }, { $group: { _id: day('registration.at'), n: { $sum: 1 } } }]),
-    Payment.aggregate([{ $match: { status: { $in: ['confirmed', 'resolved'] }, confirmedAt: { $gte: from, $lte: to } } }, { $group: { _id: day('confirmedAt'), n: { $sum: 1 }, total: { $sum: '$amountPaise' }, online: { $sum: { $cond: [{ $eq: ['$method', 'razorpay'] }, '$amountPaise', 0] } } } }]),
+    Payment.aggregate([{ $match: { status: { $in: ['confirmed', 'resolved'] }, confirmedAt: { $gte: from, $lte: to } } }, { $group: { _id: day('confirmedAt'), n: { $sum: 1 }, total: { $sum: '$amountPaise' } } }]),
     Expense.aggregate([{ $match: { status: 'active', createdAt: { $gte: from, $lte: to } } }, { $group: { _id: day('createdAt'), n: { $sum: 1 }, total: { $sum: '$amountPaise' } } }]),
     Payment.aggregate([{ $match: { createdAt: { $gte: from, $lte: to }, status: { $in: ['confirmed', 'resolved'] } } }, { $group: { _id: '$method', n: { $sum: 1 }, total: { $sum: '$amountPaise' } } }]),
     Payment.aggregate([{ $match: { createdAt: { $gte: from, $lte: to } } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
@@ -465,6 +434,6 @@ const auditLog = asyncHandler(async (req, res) => {
 
 module.exports = {
   login, me, logout, changePassword, stats, listUsers, getUser, updateUser, setUserStatus, forceLogout, deleteUser,
-  listGroups, getGroup, listTransactions, exportTransactions, listPayouts, markPaidOut, reports, exportReport,
+  listGroups, getGroup, listTransactions, exportTransactions, reports, exportReport,
   listAdmins, createAdmin, updateAdmin, auditLog, PASSWORD,
 };

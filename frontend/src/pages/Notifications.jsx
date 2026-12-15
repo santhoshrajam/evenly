@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { usePageMeta } from '../context/PageContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { EmptyState, ErrorState, Skeleton } from '../components/StateViews';
+import { maskText } from '../utils/money';
 import { timeAgo } from '../utils/date';
 import { btnSoft, card, cx, pageMain, textMain, textMuted } from '../utils/ui';
 
@@ -49,8 +50,8 @@ export default function Notifications() {
       {data && data.items.map((n) => (
         <button key={n.id} type="button" onClick={() => open(n)} className={cx(card, 'p-4 flex gap-3 text-left', !n.readAt && 'border-l-4 !border-l-light-primary dark:!border-l-dark-primary')}>
           <div className="min-w-0 flex-1">
-            <p className={cx('font-title text-title-md', textMain)}>{n.title}</p>
-            {n.body && <p className={cx('font-body text-body-sm', textMuted)}>{n.body}</p>}
+            <p className={cx('font-title text-title-md', textMain)}>{maskText(n.title)}</p>
+            {n.body && <p className={cx('font-body text-body-sm', textMuted)}>{maskText(n.body)}</p>}
             <p className={cx('font-mono text-body-sm pt-1', textMuted)}>{timeAgo(n.createdAt)}</p>
           </div>
           {!n.readAt && <span className="w-2.5 h-2.5 rounded-full bg-light-error dark:bg-dark-error mt-1.5 shrink-0" aria-label="Unread" />}

@@ -14,23 +14,23 @@ function createApp() {
   app.set('trust proxy', 1);
 
   // CSP matters when this server also serves the web app (see below). It allows exactly the third
-  // parties the app uses: Razorpay Checkout, Firebase Phone Auth (reCAPTCHA), Google/Apple sign-in, Google Fonts.
+  // parties the app uses: Firebase Phone Auth (reCAPTCHA), Google/Apple sign-in, Google Fonts.
   app.use(helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
-    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }, // Google / Apple / Razorpay popups
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }, // Google / Apple popups
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", 'https://checkout.razorpay.com', 'https://www.google.com', 'https://www.gstatic.com', 'https://apis.google.com', 'https://accounts.google.com', 'https://appleid.cdn-apple.com'],
-        frameSrc: ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://www.google.com', 'https://recaptcha.google.com', 'https://*.firebaseapp.com', 'https://accounts.google.com', 'https://appleid.apple.com'],
-        connectSrc: ["'self'", 'wss:', 'https://*.googleapis.com', 'https://*.razorpay.com', 'https://accounts.google.com', 'https://www.google.com', ...env.corsOrigins.filter((o) => o.startsWith('https://'))],
+        scriptSrc: ["'self'", 'https://www.google.com', 'https://www.gstatic.com', 'https://apis.google.com', 'https://accounts.google.com', 'https://appleid.cdn-apple.com'],
+        frameSrc: ["'self'", 'https://www.google.com', 'https://recaptcha.google.com', 'https://*.firebaseapp.com', 'https://accounts.google.com', 'https://appleid.apple.com'],
+        connectSrc: ["'self'", 'wss:', 'https://*.googleapis.com', 'https://accounts.google.com', 'https://www.google.com', ...env.corsOrigins.filter((o) => o.startsWith('https://'))],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
         fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
         workerSrc: ["'self'", 'blob:'],
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
-        formAction: ["'self'", 'https://api.razorpay.com'],
+        formAction: ["'self'"],
       },
     },
   }));
@@ -43,8 +43,6 @@ function createApp() {
       credentials: true,
     })
   );
-  // Razorpay webhooks need the exact raw body to verify the signature, so this route comes before express.json
-  app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json', limit: '1mb' }), require('./controllers/razorpayController').webhook);
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(mongoSanitize);

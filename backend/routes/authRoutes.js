@@ -1,10 +1,10 @@
 const router = require('express').Router();
 const c = require('../controllers/authController');
 const { requireAuth } = require('../middleware/auth');
-const { otpRequestLimiter, authLimiter } = require('../middleware/security');
+const { otpPhoneLimiter, otpRequestLimiter, authLimiter } = require('../middleware/security');
 
 router.get('/providers', c.providers);
-router.post('/otp/request', otpRequestLimiter, c.requestOtp);
+router.post('/otp/request', otpRequestLimiter, otpPhoneLimiter, c.requestOtp);
 router.post('/otp/verify', authLimiter, c.verifyOtp);
 router.post('/firebase', authLimiter, c.firebaseLogin);
 router.post('/google', authLimiter, c.google);

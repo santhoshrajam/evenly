@@ -36,15 +36,16 @@ export default function PaymentTracker() {
         <>
           <div className={cx(card, 'p-4 flex items-center justify-between')}>
             <div>
-              <p className={cx('font-body text-body-sm', textMuted)}>Total outstanding in group</p>
-              <p className={cx('font-display text-display-lg-mobile tabular-nums', data.totalOutstandingPaise ? 'text-light-error dark:text-dark-error' : 'text-success')}>{inr(data.totalOutstandingPaise)}</p>
+              <p className={cx('font-body text-body-sm', textMuted)}>{t('Open between you and others')}</p>
+              <p className={cx('font-display text-display-lg-mobile tabular-nums', data.totalOutstandingPaise ? 'text-light-on-surface dark:text-dark-on-surface' : 'text-success')}>{inr(data.totalOutstandingPaise)}</p>
             </div>
             <span className={cx('font-mono text-label-sm', textMuted)}>{data.edges.length} open</span>
           </div>
 
           {/* Member-wise breakdown */}
           <div className={cx(card, 'p-4 flex flex-col gap-2')}>
-            <h2 className={cx('font-title text-title-md', textMain)}>Member-wise breakdown</h2>
+            <h2 className={cx('font-title text-title-md', textMain)}>{t('You and the people involved')}</h2>
+            <p className={cx('font-body text-body-sm', textMuted)}>{t('Only you can see this. Other members see only their own.')}</p>
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-2 items-center">
               <span className={cx('font-label text-label-sm', textMuted)}>Member</span>
               <span className={cx('font-label text-label-sm text-right', textMuted)}>Owes</span>
@@ -60,7 +61,7 @@ export default function PaymentTracker() {
           </div>
 
           <h2 className={cx('font-mono text-mono-md uppercase tracking-wide pt-1', textMuted)}>Outstanding payments</h2>
-          {data.edges.length === 0 && <p className={cx('font-body text-body-sm', textMuted)}>Nothing pending – everyone is settled.</p>}
+          {data.edges.length === 0 && <p className={cx('font-body text-body-sm', textMuted)}>Nothing open between you and anyone here.</p>}
           {data.edges.map((e) => {
             const stepIdx = e.status === 'disputed' ? 2 : STEPS.indexOf(e.status);
             const lp = e.latestPayment;

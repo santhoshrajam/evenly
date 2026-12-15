@@ -96,13 +96,15 @@ export const Groups = {
   pin: (id, pinned) => d(api.put(`/groups/${id}/pin`, { pinned })),
   tracker: (id) => d(api.get(`/groups/${id}/tracker`)),
   summary: (id) => d(api.get(`/groups/${id}/settlement-summary`)),
+  autoReminder: (id) => d(api.get(`/groups/${id}/auto-reminder`)),
+  saveAutoReminder: (id, body) => d(api.put(`/groups/${id}/auto-reminder`, body)),
   invite: (code) => d(api.get(`/groups/invite/${code}`)),
   join: (code) => d(api.post(`/groups/join/${code}`)),
 };
 
 export const Expenses = {
   create: (data, files) => d(api.post('/expenses', multipart(data, files))),
-  get: (id) => d(api.get(`/expenses/${id}`)),
+  get: (id, forEdit) => d(api.get(`/expenses/${id}`, { params: forEdit ? { edit: 1 } : {} })),
   update: (id, data, files) => d(api.put(`/expenses/${id}`, multipart(data, files))),
   correct: (id, data, files) => d(api.post(`/expenses/${id}/correction`, multipart(data, files))),
   remove: (id, reason) => d(api.delete(`/expenses/${id}`, { data: { reason } })),
@@ -143,7 +145,18 @@ export const Reminders = {
   sendNow: (body) => d(api.post('/reminders/send', body)),
   remove: (id) => d(api.delete(`/reminders/${id}`)),
 };
+export const Insights = {
+  spending: (month) => d(api.get('/insights/spending', { params: month ? { month } : {} })),
+  tripPack: (groupId, action) => d(api.post('/insights/trip-pack', { groupId, action })),
+};
 export const Ocr = {
+  /** AI bill reader: photo and/or a sentence about who had what */
+  ai: (groupId, sentence, file) => {
+    const fd = new FormData();
+    fd.append('data', JSON.stringify({ groupId, sentence }));
+    if (file) fd.append('receipt', file);
+    return d(api.post('/uploads/ai/bill', fd, { timeout: 90000 }));
+  },
   status: () => d(api.get('/uploads/ocr/status')),
   scan: (file) => {
     const fd = new FormData();

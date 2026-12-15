@@ -43,14 +43,6 @@ const env = {
   phoneAuth: process.env.PHONE_AUTH === 'firebase' ? 'firebase' : 'server',
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID || '',
 
-  razorpay: {
-    keyId: process.env.RAZORPAY_KEY_ID || '',
-    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
-    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
-    // Route: transfer each collected payment straight to the receiver's Razorpay linked account
-    routeEnabled: bool(process.env.RAZORPAY_ROUTE_ENABLED, false),
-  },
-
   admin: {
     jwtSecret: process.env.ADMIN_JWT_SECRET || '',
     sessionHours: int(process.env.ADMIN_SESSION_HOURS, 8),
@@ -68,6 +60,15 @@ const env = {
     provider: process.env.OCR_PROVIDER || 'tesseract',
     tesseractLangPath: process.env.TESSERACT_LANG_PATH || '',
     googleVisionKey: process.env.GOOGLE_VISION_API_KEY || '',
+  },
+
+  // AI bill reader (Google Gemini). Off until GEMINI_API_KEY is set; the app then falls back to plain text scanning.
+  ai: {
+    key: process.env.GEMINI_API_KEY || '',
+    model: process.env.GEMINI_MODEL || 'gemini-flash-latest',
+    baseUrl: (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/$/, ''),
+    timeoutMs: int(process.env.AI_TIMEOUT_MS, 60000),
+    enabled: !!process.env.GEMINI_API_KEY,
   },
 
   rewards: {
@@ -104,7 +105,5 @@ if (env.isProd) {
   }
 }
 if (env.phoneAuth === 'firebase' && !env.firebaseProjectId) throw new Error('PHONE_AUTH=firebase requires FIREBASE_PROJECT_ID');
-if (env.razorpay.keyId && !env.razorpay.keySecret) throw new Error('RAZORPAY_KEY_SECRET is required when RAZORPAY_KEY_ID is set');
-env.razorpay.enabled = !!(env.razorpay.keyId && env.razorpay.keySecret);
 
 module.exports = env;

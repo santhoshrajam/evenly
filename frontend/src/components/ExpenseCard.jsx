@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
 import { inr } from '../utils/money';
 import { badge, btnDanger, card, cx, textMain, textMuted } from '../utils/ui';
 

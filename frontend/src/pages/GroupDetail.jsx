@@ -12,6 +12,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import { usePageMeta } from '../context/PageContext';
 import Avatar from '../components/Avatar';
+import AutoReminderCard from '../components/group/AutoReminderSheet';
+import TripPackCard from '../components/group/TripPackCard';
 import InviteCard from '../components/InviteCard';
 import { GroupBanner } from '../components/Art';
 import Modal, { ConfirmDialog } from '../components/Modal';
@@ -49,10 +51,10 @@ function ExpenseBubble({ e, mine, onOpen, onPay, payPaise }) {
         <button type="button" onClick={onOpen} className="w-full p-3.5 flex items-center gap-3 text-left">
           <span className={cx('w-11 h-11 rounded-full flex items-center justify-center shrink-0', look.tone)}><Icon size={20} aria-hidden="true" /></span>
           <span className="min-w-0 flex-1">
-            <span className={cx('block font-title text-title-md truncate', textMain)}>{e.title}{e.isPrivate && <Lock size={12} className="inline ml-1 -mt-0.5" aria-label="Private" />}</span>
+            <span className={cx('block font-title text-title-md line-clamp-2 break-words', textMain)}>{e.title}{e.isPrivate && <Lock size={12} className="inline ml-1 -mt-0.5" aria-label="Private" />}</span>
             <span className={cx('block font-body text-body-sm', textMuted)}>Paid by {mine ? 'you' : firstName(e.paidBy)}</span>
+            <span className={cx('block font-headline text-headline-md tabular-nums mt-0.5', textMain)}>{inr(e.amountPaise)}</span>
           </span>
-          <span className={cx('font-headline text-headline-md tabular-nums', textMain)}>{inr(e.amountPaise)}</span>
         </button>
         <div className="px-3.5 py-2.5 border-t border-light-outline-variant/70 dark:border-dark-outline-variant flex items-center justify-between gap-2 bg-light-surface-container-low/60 dark:bg-dark-surface-container-low">
           <span className={cx('font-body text-body-sm', textMuted)}>{e.mySharePaise ? `Your share ${inr(e.mySharePaise)}` : 'Not in your split'}</span>
@@ -226,13 +228,14 @@ export default function GroupDetail() {
   const toast = useToast();
   const { data, loading, error, reload, refresh } = useAsync(() => Groups.get(id), [id], { cacheKey: 'group' });
   const [addOpen, setAddOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false); // long groups: people with nothing open are folded away
   const [mName, setMName] = useState('');
   const [mPhone, setMPhone] = useState('');
   const [addErr, setAddErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null); // member to remove, or 'self' to leave
   const [removeBusy, setRemoveBusy] = useState(false);
-  const tab = params.get('tab') === 'details' ? 'details' : 'chat';
+  const tab = ['details', 'balances'].includes(params.get('tab')) ? 'details' : 'chat';
   const g = data && data.group;
   usePageMeta(g ? g.name : t('Group'), g ? `${g.type} · ${data.members.length} members${g.isHost ? ' · You are host' : ''}` : '');
 
@@ -353,7 +356,7 @@ export default function GroupDetail() {
           <div className={cx(card, 'p-4 flex flex-col gap-2.5')}>
             <h2 className={cx('font-title text-title-md', textMain)}>{t('Per-Person Balances')}</h2>
             {data.balances.length === 0 && <p className={cx('font-body text-body-sm', textMuted)}>Add members to start splitting.</p>}
-            {data.balances.map((b, i) => (
+            {[...data.balances].sort((a, b) => (a.direction === 'settled') - (b.direction === 'settled')).filter((b, i) => showAll || b.direction !== 'settled' || (data.balances.length <= 6)).map((b, i) => (
               <div key={b.user.id} className={cx('flex items-center justify-between py-1 gap-2', i && 'border-t border-light-outline-variant dark:border-dark-outline-variant pt-2.5')}>
                 <span className={cx('font-body text-body-md inline-flex items-center gap-2', textMain)}><Avatar user={b.user} size="w-8 h-8" />{b.user.name}</span>
                 {b.direction === 'owes_you' && <span className="font-label text-label-md font-bold text-success tabular-nums">owes you {inr(b.amountPaise, { decimals: true })}</span>}
@@ -363,7 +366,14 @@ export default function GroupDetail() {
                 {b.direction === 'settled' && <span className={cx('font-label text-label-md tabular-nums', textMuted)}>Settled ✓</span>}
               </div>
             ))}
+            {data.balances.length > 6 && data.balances.some((b) => b.direction === 'settled') && (
+              <button type="button" onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="min-h-[44px] self-start font-label text-label-md font-bold text-light-primary dark:text-dark-primary">
+                {showAll ? t('Show less') : `${data.balances.filter((b) => b.direction === 'settled').length} ${t('others: nothing open')}`}
+              </button>
+            )}
           </div>
+
+          {data.members.length > 1 && <AutoReminderCard groupId={g.id} />}
 
           {data.expenses.length > 0 && (
             <div className={cx(card, 'p-4 flex flex-col gap-2.5')}>
@@ -394,6 +404,7 @@ export default function GroupDetail() {
             </button>
           </div>
 
+          {g.isHost && data.members.length > 1 && <TripPackCard groupId={g.id} />}
           <InviteCard group={g} />
           {g.isHost && <p className={cx('font-body text-body-sm text-center', textMuted)}><span className={badge.neutral}>Host</span> You can edit and delete expenses in this group.</p>}
           <button type="button" onClick={() => navigate(`/expenses/new?group=${g.id}`)} className={cx(btnOutline, 'py-3 text-label-md')}>{t('Add Expense')}</button>

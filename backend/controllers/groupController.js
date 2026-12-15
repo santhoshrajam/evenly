@@ -290,21 +290,25 @@ const tracker = asyncHandler(async (req, res) => {
   const [ledger, members, payments] = await Promise.all([
     getGroupLedger(group._id),
     GroupMember.find({ group: group._id, status: 'active' }).populate('user').lean(),
-    Payment.find({ group: group._id, status: { $nin: ['cancelled', 'failed'] } }).sort({ createdAt: -1 }).limit(300).lean(),
+    Payment.find({ group: group._id, status: { $nin: ['cancelled', 'failed'] }, $or: [{ from: req.user._id }, { to: req.user._id }] }).sort({ createdAt: -1 }).limit(300).lean(),
   ]);
   const names = new Map(members.filter((m) => m.user).map((m) => [String(m.user._id), User.toPublic(m.user)]));
   const missing = payments.flatMap((p) => [String(p.from), String(p.to)]).filter((id) => !names.has(id));
   if (missing.length) (await User.find({ _id: { $in: missing } }).lean()).forEach((u) => names.set(String(u._id), User.toPublic(u)));
 
+  // Privacy: a member only ever sees debts and payments they are part of – never who else owes whom
+  const uid = String(req.user._id);
+  const myPlan = ledger.plan.filter((e) => e.from === uid || e.to === uid);
+  const involved = new Set([uid, ...myPlan.flatMap((e) => [e.from, e.to])]);
   const owes = new Map();
   const recv = new Map();
-  ledger.plan.forEach((e) => {
+  myPlan.forEach((e) => {
     owes.set(e.from, (owes.get(e.from) || 0) + e.amountPaise);
     recv.set(e.to, (recv.get(e.to) || 0) + e.amountPaise);
   });
 
   const rank = { disputed: 3, awaiting_confirmation: 2, initiated: 1 };
-  const edges = ledger.plan.map((e) => {
+  const edges = myPlan.map((e) => {
     const inflight = payments
       .filter((p) => String(p.from) === e.from && String(p.to) === e.to && rank[p.status])
       .sort((a, b) => rank[b.status] - rank[a.status])[0];
@@ -320,12 +324,11 @@ const tracker = asyncHandler(async (req, res) => {
 
   res.json({
     group: { id: String(group._id), name: group.name },
-    totalOutstandingPaise: ledger.plan.reduce((a, e) => a + e.amountPaise, 0),
+    totalOutstandingPaise: myPlan.reduce((a, e) => a + e.amountPaise, 0),
     members: [...names.values()]
-      .filter((u) => members.some((m) => m.user && String(m.user._id) === u.id))
+      .filter((u) => involved.has(u.id))
       .map((u) => ({
         user: u,
-        netPaise: ledger.net.get(u.id) || 0,
         owesPaise: owes.get(u.id) || 0,
         receivablePaise: recv.get(u.id) || 0,
       })),
@@ -338,19 +341,22 @@ const tracker = asyncHandler(async (req, res) => {
 const settlementSummary = asyncHandler(async (req, res) => {
   const { group } = await requireMember(req.params.id, req.user._id);
   const ledger = await getGroupLedger(group._id);
-  const history = await Settlement.find({ group: group._id }).sort({ settledAt: -1 }).limit(100).lean();
+  // Privacy: only my own lines and my own settlement history
+  const uid = String(req.user._id);
+  const mine = [{ from: req.user._id }, { to: req.user._id }];
+  const plan = ledger.plan.filter((e) => e.from === uid || e.to === uid);
+  const history = await Settlement.find({ group: group._id, $or: mine }).sort({ settledAt: -1 }).limit(100).lean();
   const ids = new Set();
-  ledger.plan.forEach((e) => { ids.add(e.from); ids.add(e.to); });
+  plan.forEach((e) => { ids.add(e.from); ids.add(e.to); });
   history.forEach((s) => { ids.add(String(s.from)); ids.add(String(s.to)); });
   const users = await User.find({ _id: { $in: [...ids] } }).lean();
   const names = new Map(users.map((u) => [String(u._id), User.toPublic(u)]));
-  const inflight = await Payment.find({ group: group._id, status: { $in: ['awaiting_confirmation', 'disputed'] } }).lean();
+  const inflight = await Payment.find({ group: group._id, status: { $in: ['awaiting_confirmation', 'disputed'] }, $or: mine }).lean();
   res.json({
     group: { id: String(group._id), name: group.name },
     totalSpentPaise: ledger.totalSpentPaise,
-    naiveTransactionCount: ledger.pairwiseCount,
-    simplifiedTransactionCount: ledger.plan.length,
-    plan: ledger.plan.map((e) => {
+    everyoneSettled: ledger.plan.length === 0,
+    plan: plan.map((e) => {
       const pend = inflight.find((p) => String(p.from) === e.from && String(p.to) === e.to);
       return { from: names.get(e.from), to: names.get(e.to), amountPaise: e.amountPaise, inflightStatus: pend ? pend.status : null, inflightAmountPaise: pend ? pend.amountPaise : 0 };
     }),
@@ -373,7 +379,8 @@ const settlementSummary = asyncHandler(async (req, res) => {
 const contacts = asyncHandler(async (req, res) => {
   const ids = await contactIds(req.user._id);
   const users = await User.find({ _id: { $in: ids }, status: { $ne: 'deleted' } }).sort({ name: 1 }).lean();
-  res.json({ contacts: users.map((u) => ({ ...User.toPublic(u), phone: u.phone ? `+91 ${u.phone.slice(-10, -5)} ${u.phone.slice(-5)}` : null })) });
+  // Names only: sharing a group is not a reason to show someone's number
+  res.json({ contacts: users.map((u) => User.toPublic(u)) });
 });
 
 /**
@@ -420,7 +427,7 @@ const memberProfile = asyncHandler(async (req, res) => {
       isYou: theirId === uid,
       joinedGroupAt: m.joinedAt,
       sharedGroups,
-      netInGroupPaise: ledger.net.get(theirId) || 0,
+      netInGroupPaise: theirId === uid ? ledger.net.get(uid) || 0 : null, // someone else's total is private
       youOwePaise: iOwe ? iOwe.amountPaise : 0,
       owesYouPaise: theyOwe ? theyOwe.amountPaise : 0,
     },

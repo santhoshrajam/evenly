@@ -2,7 +2,8 @@ const { UserPreference, User, Group, GroupMember } = require('../models');
 const { asyncHandler, parseWith, notFound, badRequest } = require('../utils/http');
 const { z, objectId } = require('../utils/validators');
 const { getUserOverview, getGroupLedger, outstandingBetween } = require('../services/balanceService');
-const { buildMessage, FREQ_LABEL, autoReminderOverview } = require('../services/reminderService');
+const { REMINDER_CAP } = require('../services/reminderPolicy');
+const { claimReminder, buildMessage, FREQ_LABEL, autoReminderOverview } = require('../services/reminderService');
 const { requireMember } = require('../services/groupAccess');
 const { notify } = require('../services/notificationService');
 
@@ -85,31 +86,33 @@ const sendNow = asyncHandler(async (req, res) => {
   const owed = await liveOwed(req, data);
   const [debtor, group] = await Promise.all([User.findById(data.debtorId).lean(), Group.findById(data.groupId, 'name').lean()]);
   const message = buildMessage({ tone: data.tone, debtorName: debtor.name || 'there', amountPaise: owed, groupName: group.name, frequency: data.frequency });
-  await notify([debtor._id], { type: 'reminder', title: `Reminder from ${req.user.name || 'a group member'}`, body: message, link: `/groups/${data.groupId}?tab=balances` });
+  // In-app reminders share one limit. Past it the payer can still send WhatsApp themselves – their own decision.
+  const claimed = await claimReminder(group._id, String(req.user._id), String(debtor._id), await getGroupLedger(group._id), data.tone, new Date());
+  if (claimed) await notify([debtor._id], { type: 'reminder', title: `Reminder from ${req.user.name || 'a group member'}`, body: message, link: '/balances' });
   const phone = debtor.phone ? debtor.phone.replace('+', '') : '';
   const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  res.json({ message, whatsappUrl });
+  res.json({ message, whatsappUrl, inAppSent: !!claimed, remindersLeft: claimed ? REMINDER_CAP - claimed.remindersSent : 0 });
 });
 
-const AUTO_DEFAULT = { enabled: false, afterDays: 3, frequency: 'every_2_days', tone: 'friendly', escalateAfter: 2, maxReminders: 5 };
+const AUTO_DEFAULT = { enabled: false, afterDays: 3, frequency: 'every_2_days', tone: 'friendly', escalateAfter: 2, maxReminders: REMINDER_CAP };
 const autoBody = z.object({
   enabled: z.boolean(),
   afterDays: z.number().int().min(1, 'At least 1 day').max(60, 'At most 60 days'),
   frequency: z.enum(['daily', 'every_2_days', 'weekly']),
   tone: z.enum(['friendly', 'firm', 'escalate']),
   escalateAfter: z.number().int().min(1).max(10).default(2),
-  maxReminders: z.number().int().min(1).max(20),
+  maxReminders: z.number().int().min(1).max(REMINDER_CAP, `Evenly sends at most ${REMINDER_CAP} reminders`),
 });
 const pickAuto = (r) => ({
-  enabled: !!r.enabled, afterDays: r.afterDays, frequency: r.frequency, tone: r.tone, escalateAfter: r.escalateAfter || 2, maxReminders: r.maxReminders,
+  enabled: !!r.enabled, afterDays: r.afterDays, frequency: r.frequency, tone: r.tone, escalateAfter: r.escalateAfter || 2, maxReminders: Math.min(r.maxReminders, REMINDER_CAP),
 });
 
 /** Sample wording for both tones, so the user sees exactly what will be sent. */
 function previews(meName, groupName, afterDays) {
-  const sample = { debtorName: 'Arjun', amountPaise: 85000, groupName, days: afterDays, count: 2 };
+  const sample = { debtorName: 'Arjun', amountPaise: 85000, groupName, days: afterDays };
   return {
     friendly: { title: `Reminder from ${meName}`, body: buildMessage({ ...sample, tone: 'friendly' }) },
-    firm: { title: `Payment overdue: ₹850.00 to ${meName}`, body: buildMessage({ ...sample, tone: 'firm' }) },
+    firm: { title: `Reminder from ${meName}`, body: buildMessage({ ...sample, tone: 'firm' }) },
   };
 }
 

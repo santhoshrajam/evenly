@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { DAY_MS, isQuietHour, toneFor, decideReminder, nextReminderAt, reconcileStates } = require('../services/reminderPolicy');
+const { REMINDER_CAP, capFor, DAY_MS, isQuietHour, toneFor, decideReminder, nextReminderAt, reconcileStates } = require('../services/reminderPolicy');
 const { buildMessage } = require('../services/reminderService');
 
 // 11 Dec 2026, 12:00 IST = 06:30 UTC
@@ -62,11 +62,26 @@ test('auto-reminders: reconcile keeps the start date when the amount changes and
   assert.deepEqual(r.remove, ['b']);
 });
 
-test('reminder wording: friendly and firm, with and without days', () => {
+test('reminder wording: friendly and firm, never "overdue", never counted', () => {
   const base = { debtorName: 'Tasha', amountPaise: 160000, groupName: 'Coastal Trip' };
   assert.match(buildMessage({ ...base, tone: 'friendly', days: 5 }), /friendly reminder.*₹1,600\.00.*Coastal Trip \(pending 5 days\)/);
-  assert.match(buildMessage({ ...base, tone: 'firm', days: 1, count: 3 }), /unpaid for 1 day \(reminder 3\)\. Please pay today/);
-  // the existing manual/scheduled messages are unchanged
-  assert.match(buildMessage({ ...base, tone: 'firm' }), /is overdue\. Please settle via UPI today/);
-  assert.match(buildMessage({ ...base, tone: 'friendly', frequency: 'weekly' }), /\(weekly\)/);
+  assert.match(buildMessage({ ...base, tone: 'firm', days: 1 }), /has been open for 1 day\. Please pay/);
+  ['friendly', 'firm'].forEach((tone) => [undefined, 9].forEach((days) => assert.doesNotMatch(buildMessage({ ...base, tone, days }), /overdue|unpaid|reminder \d|late|defaulter/i)));
+});
+
+test('never more than three reminders for one unpaid amount, whatever the rule says', () => {
+  assert.equal(REMINDER_CAP, 3);
+  assert.equal(capFor({ maxReminders: 20 }), 3);
+  assert.equal(capFor({ maxReminders: 1 }), 1);
+  const rule = { enabled: true, afterDays: 1, frequency: 'daily', tone: 'friendly', maxReminders: 20 };
+  const state = { debtSince: new Date(NOON.getTime() - 30 * DAY_MS), remindersSent: 3, lastSentAt: new Date(NOON.getTime() - 5 * DAY_MS) };
+  assert.equal(decideReminder({ rule, state, owedPaise: 100, now: NOON }).reason, 'max-reached');
+  assert.equal(nextReminderAt(rule, state), null);
+});
+
+test('a new bill restarts the count only a week after the last reminder', () => {
+  const at = (days) => [{ debtor: 'a', lastAmountPaise: 1000, lastSentAt: new Date(NOON.getTime() - days * DAY_MS) }];
+  assert.equal(reconcileStates(at(1), [{ from: 'a', amountPaise: 1500 }], NOON).update[0].resetCount, undefined);
+  assert.equal(reconcileStates(at(8), [{ from: 'a', amountPaise: 1500 }], NOON).update[0].resetCount, true);
+  assert.equal(reconcileStates(at(8), [{ from: 'a', amountPaise: 500 }], NOON).update[0].resetCount, undefined);
 });

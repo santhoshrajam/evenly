@@ -28,7 +28,7 @@ const autoReminderSchema = new mongoose.Schema(
     frequency: { type: String, enum: ['daily', 'every_2_days', 'weekly'], default: 'every_2_days' },
     tone: { type: String, enum: ['friendly', 'firm', 'escalate'], default: 'friendly' },
     escalateAfter: { type: Number, min: 1, max: 10, default: 2 },
-    maxReminders: { type: Number, min: 1, max: 20, default: 5 },
+    maxReminders: { type: Number, min: 1, max: 20, default: 3 }, // never more than REMINDER_CAP are sent,
   },
   { _id: false, timestamps: true }
 );

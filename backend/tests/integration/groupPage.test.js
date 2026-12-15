@@ -82,7 +82,7 @@ test.after(async () => {
 test('group page: profiles, photos, host controls and automatic reminders', async () => {
   const ram = await signIn('9360714820', 'Ram Kishore', 'ram@okicici');
   const arjun = await signIn('9840011111', 'Arjun M.', 'arjun@okicici');
-  const outsider = await signIn('9876500009', 'Stranger', 'x@okaxis');
+  const outsider = await signIn('9876500009', 'Stranger', 'stranger@okaxis');
 
   const g = await api('POST', '/api/groups', { token: ram.token, body: { name: 'Goa Trip', type: 'Trip', members: [{ phone: '9840011111' }], memberIds: [] } });
   assert.equal(g.status, 201, JSON.stringify(g.data));
@@ -148,7 +148,7 @@ test('group page: profiles, photos, host controls and automatic reminders', asyn
   assert.equal(view.data.overdue.length, 1);
   assert.equal(view.data.overdue[0].debtor.id, arjun.id);
   assert.equal(view.data.overdue[0].amountPaise, 150000);
-  assert.match(view.data.previews.firm.body, /unpaid for 3 days/);
+  assert.match(view.data.previews.firm.body, /open for 3 days/);
   // Arjun has no rule of his own and owes nothing
   assert.equal((await api('GET', `/api/groups/${groupId}/auto-reminder`, { token: arjun.token })).data.overdue.length, 0);
 
@@ -164,8 +164,8 @@ test('group page: profiles, photos, host controls and automatic reminders', asyn
   const notes = await api('GET', '/api/notifications', { token: arjun.token });
   const reminder = notes.data.items.find((n) => n.type === 'reminder');
   assert.ok(reminder, 'Arjun got a reminder notification');
-  assert.match(reminder.title, /Payment overdue: ₹1,500\.00 to Ram Kishore/);
-  assert.match(reminder.body, /unpaid for \d days/);
+  assert.match(reminder.title, /Reminder from Ram Kishore/);
+  assert.match(reminder.body, /₹1,500\.00 .*open for \d days/);
   assert.equal(reminder.link, `/groups/${groupId}?tab=balances`);
 
   // A payment waiting for Ram's confirmation pauses reminders
@@ -209,7 +209,7 @@ test('group page: profiles, photos, host controls and automatic reminders', asyn
 
   const noUpi = await api('POST', '/api/payments/intent', { token: arjun.token, body: { groupId, toUserId: kavya.id, amount: '200', note: 'Snacks' } });
   assert.equal(noUpi.status, 422);
-  assert.equal(noUpi.data.code, 'RECIPIENT_NO_UPI');
+  assert.equal(noUpi.data.error.code, 'RECIPIENT_NO_UPI');
   const badVpa = await api('POST', '/api/payments/intent', { token: arjun.token, body: { groupId, toUserId: kavya.id, amount: '200', note: 'Snacks', payeeUpiId: 'not a upi' } });
   assert.equal(badVpa.status, 400);
   const typed = await api('POST', '/api/payments/intent', { token: arjun.token, body: { groupId, toUserId: kavya.id, amount: '200', note: 'Snacks', payeeUpiId: 'kavya@okaxis' } });

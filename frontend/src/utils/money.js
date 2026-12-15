@@ -20,7 +20,7 @@ export function tryPaise(rupees) {
 }
 
 /** 160000 → "₹1,600"  (decimals only when non-zero, unless forced) */
-export function inr(paise, { decimals = 'auto', sign = false } = {}) {
+export function inrShow(paise, { decimals = 'auto', sign = false } = {}) {
   const neg = paise < 0;
   const abs = Math.abs(paise || 0);
   const rupees = Math.floor(abs / 100).toLocaleString('en-IN');
@@ -30,6 +30,15 @@ export function inr(paise, { decimals = 'auto', sign = false } = {}) {
   if (neg) return `-${s}`;
   return sign && paise > 0 ? `+${s}` : s;
 }
+
+/* "Hide amounts": one switch for the whole app (SettingsContext keeps it in step with the eye button). */
+let hidden = false;
+export const MASK = '₹••••';
+export const setAmountsHidden = (v) => { hidden = !!v; };
+/** Amount for reading. Shows ₹•••• while amounts are hidden. Use inrShow where money is being entered or sent. */
+export const inr = (paise, opts) => (hidden ? MASK : inrShow(paise, opts));
+/** Same for ready-made sentences from the server, e.g. notifications */
+export const maskText = (text) => (hidden && text ? String(text).replace(/₹\s?[\d,]+(\.\d+)?/g, MASK) : text);
 
 /** 160000 → "1600.00" (for form fields) */
 export function paiseToInput(paise) {

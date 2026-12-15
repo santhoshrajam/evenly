@@ -26,8 +26,6 @@ router.get('/groups/:id', permit('groups:read'), c.getGroup);
 
 router.get('/transactions', permit('transactions:read'), c.listTransactions);
 router.get('/transactions/export', permit('transactions:export'), c.exportTransactions);
-router.get('/payouts', permit('payouts:read'), c.listPayouts);
-router.post('/payouts/mark', permit('payouts:manage'), c.markPaidOut);
 
 router.get('/reports', permit('reports:read'), c.reports);
 router.get('/reports/export', permit('reports:export'), c.exportReport);

@@ -20,7 +20,7 @@ function buildPreview(tone, c, freq) {
   if (!c) return '';
   const amount = inr(c.amountPaise, { decimals: true });
   return tone === 'firm'
-    ? `Hi ${c.debtor.name}, your ${amount} share for ${c.groupName} is overdue. Please settle via UPI today so we can close the group ledger.`
+    ? `Hi ${c.debtor.name}, your ${amount} share for ${c.groupName} is still open. Please pay with any UPI app when you see this, so it's done for both of you.`
     : `Hey ${c.debtor.name}! Just a friendly reminder about your ${amount} share for ${c.groupName}. Pay with Google Pay, PhonePe or any UPI app whenever you can. Thanks! 🙏`;
 }
 
@@ -65,7 +65,7 @@ export default function Reminders() {
       const r = await RemindersApi.sendNow(body());
       if (w) w.location.href = r.whatsappUrl;
       else window.location.href = r.whatsappUrl;
-      toast(`Reminder sent to ${current.debtor.name} in EVENLY · opening WhatsApp…`);
+      toast(r.inAppSent ? `Reminder sent to ${current.debtor.name} in EVENLY · opening WhatsApp…` : 'Evenly has already reminded them 3 times · opening WhatsApp for your own message…');
     } catch (e) {
       if (w) w.close();
       toast(errMsg(e));
@@ -144,7 +144,7 @@ export default function Reminders() {
             <button type="button" disabled={busy || !current} onClick={sendWhatsApp} className={cx(btnSuccess, 'w-full py-3 text-label-md')}>Send via WhatsApp</button>
             <button type="button" disabled={busy || !current} onClick={saveSchedule} className={cx(btnPrimary, 'w-full py-3 text-label-md')}>{busy ? 'Saving…' : 'Save Reminder Schedule'}</button>
           </div>
-          <p className={cx('font-body text-body-sm', textMuted)}>Scheduled reminders arrive in {current ? current.debtor.name : 'their'}'s EVENLY notifications and stop automatically once they've paid.</p>
+          <p className={cx('font-body text-body-sm', textMuted)}>Scheduled reminders arrive in {current ? current.debtor.name : 'their'}'s EVENLY notifications. Evenly sends at most 3, never between 9 pm and 9 am, and stops once they've paid.</p>
         </div>
       )}
 
