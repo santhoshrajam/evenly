@@ -88,35 +88,63 @@ function normalise(raw, memberIds) {
   };
 }
 
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+/** One question to the AI. Returns its answer, or throws an error that says whether trying again could help. */
+async function askOnce(model, body, ms) {
+  const fail = (message, code, retry) => Object.assign(new HttpError(code === 'AI_BUSY' ? 503 : 502, message, code), { retry });
+  let res;
+  try {
+    res = await fetch(`${env.ai.baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.ai.key },
+      body,
+      signal: AbortSignal.timeout(ms),
+    });
+  } catch (e) {
+    throw fail('The AI took too long to answer. Please try again, or fill in the bill by hand.', 'AI_FAILED', true);
+  }
+  if (!res.ok) {
+    console.error('[ai-bill] API error', model, res.status, (await res.text().catch(() => '')).slice(0, 300)); // eslint-disable-line no-console
+    if (res.status === 429 || res.status >= 500) throw fail('The AI is busy right now. Please try again in a minute, or fill in the bill by hand.', 'AI_BUSY', true);
+    throw fail('The AI could not read this bill. Please fill it in by hand.', 'AI_FAILED', false);
+  }
+  try {
+    const json = await res.json();
+    const text = json.candidates[0].content.parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('');
+    return JSON.parse(text);
+  } catch (e) {
+    console.error('[ai-bill] answer was not usable', model); // eslint-disable-line no-console
+    throw fail('The AI could not read this bill. Please fill it in by hand.', 'AI_FAILED', true);
+  }
+}
+
+/** The free AI is sometimes busy for a moment. Try the main model twice, then a lighter one, within one time limit. */
+async function askWithRetry(request) {
+  const body = JSON.stringify(request);
+  const end = Date.now() + env.ai.timeoutMs;
+  const models = [env.ai.model, env.ai.model, env.ai.backupModel];
+  let first;
+  for (let i = 0; i < models.length; i += 1) {
+    const left = end - Date.now();
+    if (i && left < 5000) break;
+    try {
+      return await askOnce(models[i], body, Math.min(left, 30000)); // eslint-disable-line no-await-in-loop
+    } catch (e) {
+      first = first || e;
+      if (!e.retry) break;
+      if (i < models.length - 1) await wait(env.ai.retryWaitMs * (i + 1)); // eslint-disable-line no-await-in-loop
+    }
+  }
+  throw first;
+}
+
 async function readBill({ photo, mime, sentence, members }) {
   if (!env.ai.enabled) throw new HttpError(501, 'The AI bill reader is not switched on for this server.', 'AI_NOT_CONFIGURED');
   const names = members.map((m) => String(m.name || 'Member').trim().split(/\s+/)[0].slice(0, 30));
   const parts = [{ text: buildPrompt(names, sentence, !!photo) }];
   if (photo) parts.push({ inlineData: { mimeType: mime, data: photo.toString('base64') } });
-  let res;
-  try {
-    res = await fetch(`${env.ai.baseUrl}/v1beta/models/${encodeURIComponent(env.ai.model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.ai.key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA } }),
-      signal: AbortSignal.timeout(env.ai.timeoutMs),
-    });
-  } catch (e) {
-    throw new HttpError(502, 'The AI took too long to answer. Please fill in the bill by hand, or try again.', 'AI_FAILED');
-  }
-  if (!res.ok) {
-    console.error('[ai-bill] API error', res.status, (await res.text().catch(() => '')).slice(0, 300)); // eslint-disable-line no-console
-    if (res.status === 429) throw new HttpError(503, 'The AI is busy right now. Please fill in the bill by hand, or try again in a minute.', 'AI_BUSY');
-    throw new HttpError(502, 'The AI could not read this bill. Please fill it in by hand.', 'AI_FAILED');
-  }
-  let raw;
-  try {
-    const json = await res.json();
-    const text = json.candidates[0].content.parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('');
-    raw = JSON.parse(text);
-  } catch (e) {
-    throw new HttpError(502, 'The AI could not read this bill. Please fill it in by hand.', 'AI_FAILED');
-  }
+  const raw = await askWithRetry({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA } });
   return normalise(raw, members.map((m) => m.id));
 }
 

@@ -66,6 +66,8 @@ const env = {
   ai: {
     key: process.env.GEMINI_API_KEY || '',
     model: process.env.GEMINI_MODEL || 'gemini-flash-latest',
+    backupModel: process.env.GEMINI_BACKUP_MODEL || 'gemini-flash-lite-latest',
+    retryWaitMs: int(process.env.AI_RETRY_WAIT_MS, 1500),
     baseUrl: (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/$/, ''),
     timeoutMs: int(process.env.AI_TIMEOUT_MS, 60000),
     enabled: !!process.env.GEMINI_API_KEY,

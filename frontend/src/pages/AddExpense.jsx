@@ -202,6 +202,7 @@ export default function AddExpense() {
   // ── AI bill reader: photo and/or a sentence → items → the person checks → shares (worked out here, not by the AI) ──
   const readWithAi = async (file) => {
     setScanning(true);
+    setAiBill(null); // never leave the last bill on screen while reading, or failing to read, a new one
     try {
       const r = await Ocr.ai(groupId, sentence.trim(), file);
       if (!r.totalPaise) {

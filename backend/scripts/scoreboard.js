@@ -39,16 +39,19 @@ function matchPayments(dues, payments) {
   return queue;
 }
 
-async function compute(excludePhones, now = new Date()) {
+async function compute(excludePhones, now = new Date(), excludeNames = []) {
   const skip = new Set(excludePhones.map(last10).filter(Boolean));
+  const clean = (n) => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const skipNames = new Set(excludeNames.map(clean).filter(Boolean));
+  const mine = (u) => skip.has(last10(u.phone)) || skipNames.has(clean(u.name));
   const [users, groups, members, expenses, parts, payments, notes, interest] = await Promise.all([
     M.User.find({}, 'name phone status').lean(), M.Group.find({}, 'name host').lean(), M.GroupMember.find({}).lean(),
     M.Expense.find({ status: 'active' }).lean(), M.ExpenseParticipant.find({ amountPaise: { $gt: 0 } }).lean(),
     M.Payment.find({ status: { $in: ['confirmed', 'resolved'] } }).lean(),
     M.Notification.find({ type: 'reminder' }, 'user readAt').lean(), M.InterestEvent.find({ offer: 'trip_pack_29' }).lean(),
   ]);
-  const real = new Set(users.filter((u) => u.status === 'active' && !skip.has(last10(u.phone))).map((u) => String(u._id)));
-  const excluded = new Set(users.filter((u) => skip.has(last10(u.phone))).map((u) => String(u._id)));
+  const real = new Set(users.filter((u) => u.status === 'active' && !mine(u)).map((u) => String(u._id)));
+  const excluded = new Set(users.filter((u) => mine(u)).map((u) => String(u._id)));
   const partsBy = new Map();
   parts.forEach((p) => { const k = String(p.expense); if (!partsBy.has(k)) partsBy.set(k, []); partsBy.get(k).push(p); });
 
@@ -97,16 +100,18 @@ async function compute(excludePhones, now = new Date()) {
     signedUp: real.size, invitedNotJoined: invited, remindersSent: rem.length, remindersOpened: rem.filter((n) => n.readAt).length,
     tripSeen: new Set(seen.map((i) => String(i.user))).size, tripTapped: new Set(seen.filter((i) => i.tappedAt).map((i) => String(i.user))).size,
     excludedFound: excluded.size, rows, names: users.filter((u) => real.has(String(u._id))).map((u) => u.name || '(no name)'),
+    onboardedNames: users.filter((u) => onboarded.has(String(u._id))).map((u) => `${u.name || '(no name)'} (number ends ${last10(u.phone).slice(-3)})`),
   };
 }
 
 async function main() {
   const i = process.argv.indexOf('--exclude');
   const exclude = i > 0 ? process.argv.slice(i + 1).join(',').split(/[,\s]+/).filter(Boolean) : [];
+  const names = (process.env.EXCLUDE_NAMES || '').split(',').map((n) => n.trim()).filter(Boolean);
   await connectDB();
-  const r = await compute(exclude);
+  const r = await compute(exclude, new Date(), names);
   console.log(`\nEVENLY SCOREBOARD · ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`);
-  console.log(`Excluded accounts found: ${r.excludedFound} of ${exclude.length}\n`);
+  console.log(`Own and test accounts removed: ${r.excludedFound}\n`);
   console.log(`1. Users onboarded ......... ${r.onboarded}   (signed in, in a group, and part of at least one bill)`);
   console.log(`2. Repeat groups ........... ${r.repeatGroups} of ${r.groupsWithBills}   (logged bills on 2 or more days)`);
   console.log(`3. Settled within 7 days ... ${pct(r.paid7, r.owed7)}   (${rs(r.paid7)} of ${rs(r.owed7)}, only bills at least 7 days old)`);
@@ -116,6 +121,7 @@ async function main() {
   console.log(`Reminders opened: ${r.remindersOpened} of ${r.remindersSent}`);
   console.log(`₹29 trip pack: ${r.tripTapped} tapped of ${r.tripSeen} organisers who saw it\n`);
   console.table(r.rows);
+  console.log(`\nThe people counted in number 1: ${r.onboardedNames.join(', ') || 'none'}`);
   console.log('\nPeople counted as real. If you see a test account here, add its number to --exclude:');
   console.log(`  ${r.names.join(', ') || 'none'}`);
   console.log('\nNote: when two friends owe each other, the app cancels it out without a payment. That part is not counted as settled.');
