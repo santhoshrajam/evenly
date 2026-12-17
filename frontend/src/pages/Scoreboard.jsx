@@ -15,7 +15,7 @@ export default function Scoreboard() {
   if (loading && !data) return <main className={pageMain}><Skeleton rows={4} /></main>;
 
   const main = [
-    { icon: Users, value: data.onboarded, label: t('Users onboarded'), how: t('Joined a group and are part of a bill') },
+    { icon: Users, value: data.signedUp, label: t('Users onboarded'), how: `${t('Signed up in Evenly')} · ${data.onboarded} ${t('are part of a bill')}` },
     { icon: Repeat, value: `${data.repeatGroups} / ${data.groupsWithBills}`, label: t('Repeat groups'), how: t('Added bills on 2 or more days') },
     { icon: Wallet, value: data.settled7Pct === null ? '–' : `${data.settled7Pct}%`, label: t('Settled in 7 days'), how: data.settled7Pct === null ? t('Shows when a bill is 7 days old') : t('Money paid back and confirmed') },
   ];
