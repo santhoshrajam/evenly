@@ -9,6 +9,7 @@ import { RealtimeProvider } from './context/RealtimeContext';
 import DomTranslator from './components/DomTranslator';
 import './index.css';
 import './utils/install';
+import { hideSplash } from './utils/splash';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -26,3 +27,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+
+requestAnimationFrame(() => requestAnimationFrame(hideSplash));

@@ -19,15 +19,20 @@
     <script src="/boot.js"></script>
     <style>
       /* Launch screen: shown instantly while the app's code loads */
-      #boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #f6f7f8; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+      #boot { position: fixed; inset: 0; z-index: 9999; transition: opacity .25s ease-out; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #f6f7f8; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
       .dark #boot { background: #121416; }
-      #boot svg { width: 76px; height: 76px; animation: bootIn .5s cubic-bezier(.2,0,0,1) both; }
-      #boot .half { animation: bootSplit 1.4s ease-in-out .3s infinite alternate; transform-box: fill-box; }
-      #boot b { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: #1c1d1f; animation: bootIn .5s .08s cubic-bezier(.2,0,0,1) both; }
+      #boot[hidden] { display: none; }
+      #boot.out { opacity: 0; }
+      #boot svg { width: 84px; height: 84px; animation: bootSpin .95s cubic-bezier(.2,.7,.2,1) both; }
+      #boot .half { animation: bootSplit 1.4s ease-in-out .95s infinite alternate; transform-box: fill-box; }
+      #boot b { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: #1c1d1f; animation: bootIn .45s .35s cubic-bezier(.2,0,0,1) both; text-align: center; padding: 0 24px; }
       .dark #boot b { color: #e8eaed; }
-      #boot i { display: block; width: 120px; height: 3px; border-radius: 3px; background: #e4e6ea; overflow: hidden; position: relative; }
+      #boot p { margin: -8px 0 0; padding: 0 24px; text-align: center; font-size: 17px; font-weight: 600; color: #4d5358; animation: bootIn .45s .6s cubic-bezier(.2,0,0,1) both; }
+      .dark #boot p { color: #b4bac0; }
+      #boot i { animation: bootIn .3s 1.4s both; display: block; width: 120px; height: 3px; border-radius: 3px; background: #e4e6ea; overflow: hidden; position: relative; }
       .dark #boot i { background: #2e3237; }
       #boot i::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: #0f766e; animation: bootBar 1.1s ease-in-out infinite; }
+      @keyframes bootSpin { from { opacity: 0; transform: rotate(0) scale(.55); } 25% { opacity: 1; } to { opacity: 1; transform: rotate(360deg) scale(1); } }
       @keyframes bootIn { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
       @keyframes bootSplit { from { transform: translateX(0); } to { transform: translateX(2px); } }
       @keyframes bootBar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
@@ -35,11 +40,13 @@
     </style>
   </head>
   <body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
-    <div id="root"><div id="boot" aria-label="Evenly is loading" role="status">
+    <div id="root"></div>
+    <div id="boot" aria-label="Evenly is loading" role="status">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0F766E"/><g fill="#fff"><rect x="17" y="16" width="30" height="8.5" rx="4.25"/><rect x="17" y="27.75" width="13.5" height="8.5" rx="4.25"/><rect class="half" x="33.5" y="27.75" width="13.5" height="8.5" rx="4.25" fill="#F2B880"/><rect x="17" y="39.5" width="30" height="8.5" rx="4.25"/></g></svg>
-      <b>evenly</b>
+      <b data-no-translate>evenly</b>
+      <p data-no-translate>Good friends, clear bills.</p>
       <i></i>
-    </div></div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { greeting } from '../utils/greeting';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Banknote, BedDouble, Car, ChevronRight, Clapperboard, Coins, History,
@@ -10,6 +11,7 @@ import { useAsync } from '../hooks/useAsync';
 import { inr } from '../utils/money';
 import { card, cardLg, cx, textMain, textMuted } from '../utils/ui';
 import Avatar from '../components/Avatar';
+import { FriendsRow } from '../components/Friends';
 import { GroupBanner } from '../components/Art';
 import { ErrorState, Skeleton } from '../components/StateViews';
 
@@ -89,11 +91,6 @@ function ActivityRow({ item }) {
   );
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-}
-
 function SectionHead({ title, onSeeAll }) {
   const { t } = useSettings();
   return (
@@ -138,10 +135,16 @@ export default function Home() {
   return (
     <main className="flex-1 px-4 sm:px-page-margin pt-4 pb-6 flex flex-col gap-5">
       {/* Greeting */}
-      <section className="flex flex-col gap-0.5">
-        <p className={cx('font-body text-body-md', textMuted)}>{t(greeting())} 👋</p>
-        <h2 className={cx('font-headline text-[22px] leading-snug font-bold', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
+      <section className="relative overflow-hidden rounded-2xl bg-brand-soft px-4 lg:px-7 pt-4 flex flex-col min-[440px]:flex-row min-[440px]:items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex flex-col gap-0.5 min-[440px]:pb-5 lg:pb-7">
+          <p className="font-label text-title-md font-bold text-light-primary dark:text-dark-primary">{t(greeting().text)} {greeting().emoji}</p>
+          <h2 className={cx('font-headline text-[21px] lg:text-[28px] leading-snug font-bold text-balance', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
+        </div>
+        <FriendsRow className="w-full max-w-[270px] lg:max-w-[360px] h-auto shrink-0 self-center min-[440px]:self-end -mb-2" />
       </section>
+
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
+      <div className="min-w-0 flex flex-col gap-5">
 
       {/* Net balance */}
       <section data-tour="balance" className="relative overflow-hidden rounded-2xl bg-hero p-5 flex flex-col gap-4 text-white">
@@ -259,6 +262,8 @@ export default function Home() {
         </button>
       </section>
 
+      </div>
+      <div className="min-w-0 flex flex-col gap-5">
       {/* Your Groups */}
       <section data-tour="groups" className="flex flex-col gap-3">
         <SectionHead title={t('Your Groups')} onSeeAll={() => navigate('/groups')} />
@@ -279,6 +284,8 @@ export default function Home() {
         )}
         {recent.map((it) => <ActivityRow key={`${it.kind}-${it.id}`} item={it} />)}
       </section>
+      </div>
+      </div>
     </main>
   );
 }

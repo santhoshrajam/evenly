@@ -83,6 +83,25 @@ test.after(async () => {
   if (replSet) await replSet.stop();
 });
 
+test('log in needs an account, and sign up needs a new number', async () => {
+  const ask = (phone, mode) => api('POST', '/api/auth/otp/request', { body: { phone, mode } });
+  const none = await ask('9840077701', 'login');
+  assert.equal(none.status, 404);
+  assert.equal(none.data.error.code, 'NO_ACCOUNT');
+  const up = await ask('9840077701', 'signup');
+  assert.equal(up.status, 200);
+  const trick = await api('POST', '/api/auth/otp/verify', { body: { phone: '9840077701', otp: up.data.devOtp, mode: 'login' } });
+  assert.equal(trick.data.error.code, 'NO_ACCOUNT');
+  const { User } = require('../../models');
+  assert.equal(await User.countDocuments({ phone: '+919840077701' }), 0);
+  await User.create({ phone: '+919840077702', name: 'Added Friend', status: 'invited' });
+  assert.equal((await ask('9840077702', 'login')).data.error.code, 'NO_ACCOUNT');
+  assert.equal((await ask('9840077702', 'signup')).status, 200);
+  await User.create({ phone: '+919840077703', name: 'Has Account', status: 'active' });
+  assert.equal((await ask('9840077703', 'signup')).data.error.code, 'ACCOUNT_EXISTS');
+  assert.equal((await ask('9840077703', 'login')).status, 200);
+});
+
 test('full flow: OTP login → group from contacts → expense → UPI payment confirmed by the receiver → admin', async () => {
   const ram = await signIn('9360714820', 'Ram Kishore', 'ram@okicici');
   const arjun = await signIn('9840011111', 'Arjun M.', 'arjun@okicici');

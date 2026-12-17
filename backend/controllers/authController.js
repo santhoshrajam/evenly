@@ -47,6 +47,17 @@ async function userForVerifiedPhone(phoneE164, extra = {}) {
   return { user, isNewUser };
 }
 
+const authMode = z.enum(['login', 'signup']).optional();
+
+/** Log in needs an account; Sign up needs a new number. Someone only added by a friend ('invited') has no account yet. */
+async function assertModeFits(phoneE164, mode) {
+  if (!mode) return;
+  const user = await User.findOne({ phone: phoneE164 }).select('status').lean();
+  const hasAccount = !!user && user.status !== 'invited';
+  if (mode === 'login' && !hasAccount) throw new HttpError(404, 'No account with this number. Please sign up first.', 'NO_ACCOUNT');
+  if (mode === 'signup' && hasAccount) throw new HttpError(409, 'This number already has an account. Please log in.', 'ACCOUNT_EXISTS');
+}
+
 async function sessionPayload(user, isNewUser) {
   const prefs = await UserPreference.forUser(user._id);
   return {
@@ -67,14 +78,15 @@ const providers = asyncHandler(async (req, res) => {
   });
 });
 
-/** POST /api/auth/otp/request { phone } */
+/** POST /api/auth/otp/request { phone, mode?: 'login' | 'signup' } */
 const serverOtpOnly = () => {
   if (env.phoneAuth === 'firebase') throw badRequest('This server uses Firebase phone sign-in. Update the app.', 'USE_FIREBASE');
 };
 
 const requestOtp = asyncHandler(async (req, res) => {
   serverOtpOnly();
-  const { phone: p } = parseWith(z.object({ phone }), req.body);
+  const { phone: p, mode } = parseWith(z.object({ phone, mode: authMode }), req.body);
+  await assertModeFits(p, mode);
   const existing = await OtpCode.findOne({ phone: p });
   const now = Date.now();
   if (existing && now - existing.lastSentAt.getTime() < env.otp.resendSeconds * 1000) {
@@ -99,11 +111,11 @@ const requestOtp = asyncHandler(async (req, res) => {
   res.json(body);
 });
 
-/** POST /api/auth/otp/verify { phone, otp } */
+/** POST /api/auth/otp/verify { phone, otp, mode? } */
 const verifyOtp = asyncHandler(async (req, res) => {
   serverOtpOnly();
-  const { phone: p, otp } = parseWith(
-    z.object({ phone, otp: z.string().regex(/^\d{4,8}$/, 'Enter the OTP digits') }),
+  const { phone: p, otp, mode } = parseWith(
+    z.object({ phone, otp: z.string().regex(/^\d{4,8}$/, 'Enter the OTP digits'), mode: authMode }),
     req.body
   );
   const rec = await OtpCode.findOne({ phone: p });
@@ -118,6 +130,7 @@ const verifyOtp = asyncHandler(async (req, res) => {
     throw badRequest('Wrong OTP. Check the code or request a new one.', 'OTP_INVALID');
   }
   await OtpCode.deleteOne({ _id: rec._id });
+  await assertModeFits(p, mode);
 
   const { user, isNewUser } = await userForVerifiedPhone(p);
   recordLogin(user, req, 'server_otp');

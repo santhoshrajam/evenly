@@ -94,8 +94,8 @@ function multipart(data, files) {
 
 export const Auth = {
   providers: () => d(api.get('/auth/providers')),
-  requestOtp: (phone) => d(api.post('/auth/otp/request', { phone })),
-  verifyOtp: (phone, otp) => d(api.post('/auth/otp/verify', { phone, otp })),
+  requestOtp: (phone, mode) => d(api.post('/auth/otp/request', { phone, mode })),
+  verifyOtp: (phone, otp, mode) => d(api.post('/auth/otp/verify', { phone, otp, mode })),
   google: (credential) => d(api.post('/auth/google', { credential })),
   apple: (idToken, name) => d(api.post('/auth/apple', { idToken, name })),
   me: () => d(api.get('/auth/me')),

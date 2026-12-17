@@ -1,3 +1,6 @@
+import { greeting } from '../utils/greeting';
+import { playSplash } from '../utils/splash';
+import { FriendsHero, FriendsRow } from '../components/Friends';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Phone, ShieldCheck, User as UserIcon, KeyRound } from 'lucide-react';
@@ -54,6 +57,8 @@ export default function SignIn() {
   const googleBtn = useRef(null);
 
   const goNext = (u) => {
+    const first = (u.name || '').split(' ')[0];
+    playSplash(first ? `${t(greeting().text)}, ${first}` : 'evenly');
     const from = location.state && location.state.from;
     navigate(u.name ? from || '/' : '/complete-profile', { replace: true, state: { from } });
   };
@@ -125,6 +130,16 @@ export default function SignIn() {
     setOtp(Array(otpLen).fill(''));
   };
 
+  /** Wrong tab for this number: move to the right one, keep the number, and say why. */
+  const wrongTab = (e) => {
+    const c = errCode(e);
+    if (c !== 'NO_ACCOUNT' && c !== 'ACCOUNT_EXISTS') return false;
+    switchMode(c === 'NO_ACCOUNT' ? 'signup' : 'login');
+    setDevOtp('');
+    setFieldErr({ phone: t(c === 'NO_ACCOUNT' ? 'No account with this number. Please sign up first.' : 'This number already has an account. Please log in.') });
+    return true;
+  };
+
   const sendOtp = async () => {
     setError('');
     const errs = {};
@@ -136,7 +151,7 @@ export default function SignIn() {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      const r = await Auth.requestOtp(digits);
+      const r = await Auth.requestOtp(digits, mode);
       setSent(true);
       setOtpLen(r.length);
       setOtp(Array(r.length).fill(''));
@@ -145,6 +160,7 @@ export default function SignIn() {
       toast(`OTP sent to +91 ${digits.slice(0, 5)} ${digits.slice(5)}`);
       setTimeout(() => boxes.current[0] && boxes.current[0].focus(), 50);
     } catch (e) {
+      if (wrongTab(e)) return;
       if (errCode(e) === 'OTP_COOLDOWN') {
         setSent(true);
         startTimer((errDetails(e) || {}).retryAfter || 30);
@@ -164,8 +180,9 @@ export default function SignIn() {
     setBusy(true);
     setError('');
     try {
-      await finish(await Auth.verifyOtp(tenDigits(phone), code));
+      await finish(await Auth.verifyOtp(tenDigits(phone), code, mode));
     } catch (e) {
+      if (wrongTab(e)) return;
       setError(errMsg(e));
       if (['OTP_EXPIRED', 'OTP_LOCKED'].includes(errCode(e))) setOtp(Array(otpLen).fill(''));
     } finally {
@@ -198,15 +215,11 @@ export default function SignIn() {
   return (
     <main className="flex-1 min-h-screen w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] overflow-x-hidden">
       {/* Laptop: brand panel on the left */}
-      <section className="hidden lg:flex flex-col justify-between bg-hero text-white px-12 py-10">
+      <section className="hidden lg:flex flex-col justify-between bg-hero text-white px-12 xl:px-16 py-10 gap-8">
         <Link to="/" aria-label="Evenly home" className="self-start rounded-xl"><Logo size={40} light /></Link>
-        <div className="flex flex-col gap-6 max-w-md">
-          <h2 className="font-display text-[40px] leading-[1.15] font-bold">{t('Split bills. We remind your friends, not you.')}</h2>
-          <ul className="flex flex-col gap-3.5">
-            {['Log a bill in 30 seconds, right at the table.', 'Each friend sees only their share.', 'Friends pay you back on any UPI app.', 'Private reminders – never in the group chat.'].map((x) => (
-              <li key={x} className="flex items-start gap-3 font-body text-body-lg text-white/85"><ShieldCheck size={20} className="shrink-0 mt-0.5 text-white/70" aria-hidden="true" />{t(x)}</li>
-            ))}
-          </ul>
+        <div className="flex-1 flex flex-col justify-center gap-8 w-full max-w-xl mx-auto">
+          <h2 className="font-display text-[34px] xl:text-[42px] leading-[1.15] font-bold text-balance">{t('Split bills. We remind your friends, not you.')}</h2>
+          <FriendsHero t={t} className="w-full h-auto max-h-[52vh]" />
         </div>
         <p className="font-body text-body-sm text-white/60">© Evenly</p>
       </section>
@@ -221,9 +234,9 @@ export default function SignIn() {
       </div>
 
       <div className="flex flex-col gap-5 w-full max-w-md mx-auto lg:my-auto">
-        <div className="lg:hidden flex flex-col gap-1 pt-2">
-          <h2 className={cx('font-headline text-[26px] leading-tight font-bold', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
-          <p className={cx('font-body text-body-md', textMuted)}>{t('Each friend sees only their share.')} {t('Friends pay you back on any UPI app.')}</p>
+        <div className="lg:hidden flex flex-col gap-1">
+          <FriendsRow className="w-full max-w-[340px] h-auto mx-auto" />
+          <h2 className={cx('font-headline text-[24px] leading-tight font-bold text-center text-balance pt-2', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
         </div>
 
         <div role="tablist" aria-label="Sign up or log in" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container">
