@@ -70,4 +70,24 @@ const tripPack = asyncHandler(async (req, res) => {
   res.json({ seen: !!doc.seenAt, tapped: !!doc.tappedAt });
 });
 
-module.exports = { spending, tripPack };
+/**
+ * GET /api/insights/scoreboard – live totals for the Scoreboard page. Totals only: no names, groups or rupee amounts.
+ * The maker's own accounts are left out (by name, plus phone numbers in SCOREBOARD_EXCLUDE if it is set).
+ */
+let board = null;
+const scoreboard = asyncHandler(async (req, res) => {
+  if (!board || Date.now() - board.at > 60000) {
+    const { compute } = require('../scripts/scoreboard');
+    const r = await compute((process.env.SCOREBOARD_EXCLUDE || '').split(/[,\s]+/), new Date(), ['SANTHOSH RAJA M', 'SANTHOSH RAJA']);
+    const pct = (a, b) => (b ? Math.round((a * 1000) / b) / 10 : null);
+    board = { at: Date.now(), data: {
+      signedUp: r.signedUp, onboarded: r.onboarded, notJoined: r.invitedNotJoined,
+      groups: r.rows.length, groupsWithBills: r.groupsWithBills, repeatGroups: r.repeatGroups,
+      settled7Pct: pct(r.paid7, r.owed7), settledSoFarPct: pct(r.paidAll, r.owedAll),
+      remindersSent: r.remindersSent, remindersOpened: r.remindersOpened, medianDays: r.medianDays, updatedAt: new Date(),
+    } };
+  }
+  res.json(board.data);
+});
+
+module.exports = { spending, tripPack, scoreboard };

@@ -24,6 +24,7 @@ const SettlementSummary = lazy(() => import('./pages/SettlementSummary'));
 const PaymentTracker = lazy(() => import('./pages/PaymentTracker'));
 const Help = lazy(() => import('./pages/Help'));
 const Rewards = lazy(() => import('./pages/Rewards'));
+const Scoreboard = lazy(() => import('./pages/Scoreboard'));
 const Spending = lazy(() => import('./pages/Spending'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Chats = lazy(() => import('./pages/Chats'));
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="settlement-summary" element={<SettlementSummary />} />
             <Route path="tracker" element={<PaymentTracker />} />
             <Route path="help" element={<Help />} />
+            <Route path="scoreboard" element={<Scoreboard />} />
             <Route path="spending" element={<Spending />} />
             <Route path="rewards" element={<Rewards />} />
             <Route path="notifications" element={<Notifications />} />

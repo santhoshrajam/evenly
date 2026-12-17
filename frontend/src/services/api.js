@@ -182,6 +182,7 @@ export const Reminders = {
   remove: (id) => d(api.delete(`/reminders/${id}`)),
 };
 export const Insights = {
+  scoreboard: () => d(api.get('/insights/scoreboard')),
   spending: (month) => d(api.get('/insights/spending', { params: month ? { month } : {} })),
   tripPack: (groupId, action) => d(api.post('/insights/trip-pack', { groupId, action })),
 };

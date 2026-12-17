@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import { Camera, ChevronRight, Download, ImageUp, MessageCircle, Trash2 } from 'lucide-react';
+import { BarChart3, Camera, ChevronRight, Download, ImageUp, MessageCircle, Trash2 } from 'lucide-react';
 import { Users, errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -216,6 +216,13 @@ export default function Profile() {
       {/* Links & Export */}
       <div className={cx(card, 'overflow-hidden divide-y divide-light-outline-variant dark:divide-dark-outline-variant')}>
         <InstallButton variant="row" />
+        <button type="button" onClick={() => navigate('/scoreboard')} className="min-h-[44px] w-full p-4 flex items-center justify-between gap-3 text-left">
+          <span className="min-w-0">
+            <span className={cx('font-body text-body-md inline-flex items-center gap-2', textMain)}><BarChart3 size={16} aria-hidden="true" /> {t('Scoreboard')}</span>
+            <span className={cx('block font-body text-body-sm', textMuted)}>{t('How many people use Evenly, live')}</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
         <button type="button" onClick={() => navigate('/reminders')} className="min-h-[44px] w-full p-4 flex items-center justify-between text-left">
           <span className={cx('font-body text-body-md', textMain)}>{t('Reminder Preferences')}</span>
           <ChevronRight size={18} aria-hidden="true" />

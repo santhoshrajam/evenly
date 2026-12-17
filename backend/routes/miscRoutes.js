@@ -41,6 +41,7 @@ uploadRouter.post('/ai/bill', aiLimiter, memory.single('receipt'), parseMultipar
 
 const insightsRouter = express.Router();
 insightsRouter.get('/spending', insights.spending);
+insightsRouter.get('/scoreboard', insights.scoreboard);
 insightsRouter.post('/trip-pack', insights.tripPack);
 
 module.exports = { activityRouter, rewardRouter, notificationRouter, chatRouter, reminderRouter, uploadRouter, insightsRouter };
