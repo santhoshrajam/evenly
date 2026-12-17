@@ -2,7 +2,7 @@ import { greeting } from '../utils/greeting';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Banknote, BedDouble, Car, ChevronRight, Clapperboard, Coins, History,
-  BellRing, Link2, Pin, PieChart, PinOff, Plus, ReceiptText, ShoppingBag, Sparkles, UserPlus, UtensilsCrossed, Wallet, Zap,
+  BellRing, Link2, Pin, PieChart, PinOff, Plus, ReceiptText, ShoppingBag, Sparkles, UserPlus, UtensilsCrossed, Zap,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
@@ -11,6 +11,7 @@ import { useAsync } from '../hooks/useAsync';
 import { inr } from '../utils/money';
 import { card, cardLg, cx, textMain, textMuted } from '../utils/ui';
 import Avatar from '../components/Avatar';
+import { HideAmountsToggle } from '../components/Header';
 import { FriendsRow } from '../components/Friends';
 import { GroupBanner } from '../components/Art';
 import { ErrorState, Skeleton } from '../components/StateViews';
@@ -34,7 +35,7 @@ function GroupCover({ group, onTogglePin }) {
   const open = () => navigate(`/groups/${group.id}`);
   const status = net < 0 ? <span className="text-light-error dark:text-dark-error">{t('You owe')} {inr(-net)}</span>
     : net > 0 ? <span className="text-success">{t('You get')} {inr(net)}</span>
-    : <span className={textMuted}>{t('Settled')} ✓</span>;
+    : <span className={textMuted}>{group.expenseCount === 0 ? t('No bills yet') : `${t('Settled')} ✓`}</span>;
   const faces = group.memberPreview || [];
   return (
     <div role="button" tabIndex={0} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())} className={cx(cardLg, 'press overflow-hidden cursor-pointer hover:border-light-outline dark:hover:border-dark-outline')}>
@@ -162,9 +163,7 @@ export default function Home() {
               </button>
             )}
           </div>
-          <span className="mr-3 w-14 h-14 rounded-2xl bg-white/10 ring-1 ring-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
-            <Wallet size={28} strokeWidth={1.8} />
-          </span>
+          <HideAmountsToggle onCard />
         </div>
         <div className="relative grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => navigate('/balances')} className="press neon-tile min-h-[44px] rounded-xl p-3 flex items-center gap-3 text-left">

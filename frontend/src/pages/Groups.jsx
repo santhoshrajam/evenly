@@ -5,13 +5,40 @@ import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import GroupCard from '../components/GroupCard';
+import { StoryArt } from '../components/Friends';
 import { EmptyState, ErrorState, Skeleton } from '../components/StateViews';
-import { btnOutline, btnPrimary, btnSoft, cx, pageMain } from '../utils/ui';
+import { btnOutline, btnPrimary, btnSoft, cardLg, cx, pageMain, textMain, textMuted } from '../utils/ui';
+
+const HOW = [
+  { title: 'You pay. Add the bill.', body: 'It takes 30 seconds, right at the table.' },
+  { title: 'Each friend sees only their share.', body: 'They pay you on any UPI app.' },
+  { title: 'We remind them. You relax.', body: 'Reminders are private. You just confirm the money.' },
+];
+
+/** Shown while there are only one or two groups, so the page is useful instead of empty */
+function HowItWorks({ t }) {
+  return (
+    <section aria-label={t('How it works')} className="flex flex-col gap-3 pt-2">
+      <h2 className={cx('font-headline text-title-lg', textMain)}>{t('How it works')}</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-4">
+        {HOW.map((s, i) => (
+          <div key={s.title} className={cx(cardLg, 'overflow-hidden p-3 flex lg:flex-col items-center lg:items-stretch gap-4')}>
+            <StoryArt step={i} t={t} className="w-28 lg:w-[82%] lg:mx-auto h-auto shrink-0" />
+            <div className="min-w-0 lg:px-2 lg:pb-2 flex flex-col gap-1">
+              <h3 className={cx('font-title text-title-md lg:text-[18px] text-balance', textMain)}>{t(s.title)}</h3>
+              <p className={cx('font-body text-body-md', textMuted)}>{t(s.body)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 /** VIEW 2: Groups – real loading / empty / error states; pinned groups first (Feature 6) */
 export default function Groups() {
   const navigate = useNavigate();
-  const { t } = useSettings();
+  const { t, hideAmounts } = useSettings();
   const toast = useToast();
   const { data, loading, error, reload, refresh, setData } = useAsync(() => GroupsApi.list(), [], { cacheKey: 'groups' });
 
@@ -50,9 +77,10 @@ export default function Groups() {
       )}
       {data && data.groups.length > 0 && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {data.groups.map((g) => <GroupCard key={g.id} group={g} variant="list" onTogglePin={togglePin} />)}
+          {data.groups.map((g) => <GroupCard key={g.id} group={g} variant={data.groups.length === 1 ? 'cover' : 'list'} onTogglePin={togglePin} />)}
         </div>
       )}
+      {data && data.groups.length > 0 && data.groups.length < 3 && !hideAmounts && <HowItWorks t={t} />}
     </main>
   );
 }

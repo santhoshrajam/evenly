@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bell, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
@@ -20,13 +20,13 @@ export function ThemeToggle({ small }) {
 }
 
 /** Eye button: hide every amount on screen, e.g. on a bus or when someone is looking */
-export function HideAmountsToggle() {
+export function HideAmountsToggle({ onCard }) {
   const { hideAmounts, toggleAmounts, t } = useSettings();
   const Icon = hideAmounts ? EyeOff : Eye;
   const text = hideAmounts ? t('Show amounts') : t('Hide amounts');
   return (
-    <button type="button" onClick={() => toggleAmounts()} aria-pressed={hideAmounts} aria-label={text} title={text} className={iconBtn}>
-      <Icon size={20} aria-hidden="true" />
+    <button type="button" onClick={() => toggleAmounts()} aria-pressed={hideAmounts} aria-label={text} title={text} className={onCard ? 'press w-14 h-14 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/20 text-white flex items-center justify-center shrink-0' : iconBtn}>
+      <Icon size={onCard ? 26 : 20} aria-hidden="true" />
     </button>
   );
 }
@@ -36,6 +36,7 @@ export function MainHeader({ title, sub }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { unread } = useRealtime() || {};
+  const { pathname } = useLocation();
   return (
     <header className={headerCls}>
       <div className="flex items-center gap-3 min-w-0">
@@ -46,7 +47,8 @@ export function MainHeader({ title, sub }) {
         </div>
       </div>
       <div className="flex items-center gap-1">
-        <HideAmountsToggle />
+        {/* On Home the eye sits on the balance card itself */}
+        {pathname !== '/' && <HideAmountsToggle />}
         <button type="button" data-tour="notifications" onClick={() => navigate('/notifications')} aria-label={`Notifications and reminders${unread ? `, ${unread} unread` : ''}`} title="Notifications and reminders" className={cx(iconBtn, 'relative')}>
           <Bell size={20} aria-hidden="true" />
           {unread > 0 && <span className="absolute top-2 right-2.5 inline-block w-3 h-3 rounded-full bg-light-error dark:bg-dark-error border-2 border-light-surface-container-lowest dark:border-dark-surface-container-lowest" />}

@@ -6,10 +6,10 @@ import { useSettings } from '../context/SettingsContext';
 import Avatar from './Avatar';
 import { GroupBanner } from './Art';
 
-function BalanceText({ paise, onImage }) {
+function BalanceText({ paise, onImage, noBills }) {
   const { t } = useSettings();
   if (paise === 0) {
-    return <span className={cx('px-2.5 py-1 rounded-full font-label text-label-sm font-bold shrink-0', onImage ? 'bg-white/90 text-light-on-surface' : 'bg-light-surface-container-low dark:bg-dark-surface-container-low', !onImage && textMuted)}>{t('Settled')} ✓</span>;
+    return <span className={cx('px-2.5 py-1 rounded-full font-label text-label-sm font-bold shrink-0', onImage ? 'bg-white/90 text-light-on-surface' : 'bg-light-surface-container-low dark:bg-dark-surface-container-low', !onImage && textMuted)}>{noBills ? t('No bills yet') : `${t('Settled')} ✓`}</span>;
   }
   const pos = paise > 0;
   return (
@@ -73,7 +73,7 @@ export default function GroupCard({ group, variant = 'row', onTogglePin }) {
             <Faces group={group} />
             <p className={cx('font-body text-body-sm truncate', textMuted)}>{meta}</p>
           </div>
-          <BalanceText paise={group.myNetPaise} />
+          <BalanceText paise={group.myNetPaise} noBills={group.expenseCount === 0} />
         </div>
       </div>
     );
@@ -92,7 +92,7 @@ export default function GroupCard({ group, variant = 'row', onTogglePin }) {
         </div>
         <div className="flex items-center justify-between gap-3">
           <Faces group={group} />
-          <BalanceText paise={group.myNetPaise} />
+          <BalanceText paise={group.myNetPaise} noBills={group.expenseCount === 0} />
         </div>
       </div>
     </div>

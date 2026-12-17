@@ -26,7 +26,7 @@ export default function MainLayout() {
       <SideNav />
       <div className="flex-1 min-w-0 flex flex-col">
         <MainHeader title={title} sub={sub} />
-        <div className={`w-full max-w-2xl ${pathname === '/' ? 'lg:max-w-6xl' : 'lg:max-w-5xl'} mx-auto flex-1 flex flex-col`}>
+        <div className={`w-full max-w-2xl lg:max-w-6xl mx-auto flex-1 flex flex-col`}>
           <Suspense fallback={<PageLoader />}>
             <Outlet context={{ dashboard }} />
           </Suspense>
