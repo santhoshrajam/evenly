@@ -25,7 +25,7 @@ export default function BottomNav() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `relative min-h-[58px] w-full flex flex-col items-center justify-center gap-1 px-0.5 ${isActive ? 'text-light-primary dark:text-dark-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'}`
+                `relative min-h-[52px] sm:min-h-[58px] w-full flex flex-col items-center justify-center gap-0.5 sm:gap-1 px-0.5 ${isActive ? 'text-light-primary dark:text-dark-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'}`
               }
             >
               {({ isActive }) => (
