@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import { fit } from '../utils/fit';
 import { btnPrimary, btnSoft, cx, textMain, textMuted } from '../utils/ui';
 
 /**
@@ -30,8 +31,8 @@ export default function AppTour() {
   const { t } = useSettings();
   const [i, setI] = useState(0);
   const [rect, setRect] = useState(null);
-  const [vw, setVw] = useState(window.innerWidth);
-  const [vh, setVh] = useState(window.innerHeight);
+  const [vw, setVw] = useState(window.innerWidth / fit());
+  const [vh, setVh] = useState(window.innerHeight / fit());
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
 
@@ -43,12 +44,13 @@ export default function AppTour() {
   }, [i]);
 
   const measure = useCallback(() => {
-    setVw(window.innerWidth);
-    setVh(window.innerHeight);
+    setVw(window.innerWidth / fit());
+    setVh(window.innerHeight / fit());
     const el = find(step.target);
     if (!visible(el)) return setRect(null);
+    const z = fit();
     const r = el.getBoundingClientRect();
-    return setRect({ top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 });
+    return setRect({ top: r.top / z - PAD, left: r.left / z - PAD, width: r.width / z + PAD * 2, height: r.height / z + PAD * 2 });
   }, [step.target]);
 
   useLayoutEffect(() => {

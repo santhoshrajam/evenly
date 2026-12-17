@@ -2,7 +2,7 @@
  * - Built files under /assets/ have unique names, so they are cached forever (cache-first).
  * - Pages: network first, falling back to the cached app shell when offline.
  * - API calls, uploads and live updates are never cached. */
-const VERSION = 'evenly-v3';
+const VERSION = 'evenly-v4';
 const ANY = { ignoreVary: true }; // the server varies answers by Origin, which would otherwise hide saved files
 const SHELL = ['/boot.js', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png'];
 

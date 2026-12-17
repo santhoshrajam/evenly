@@ -219,13 +219,13 @@ export default function SignIn() {
         <Link to="/" aria-label="Evenly home" className="self-start rounded-xl"><Logo size={40} light /></Link>
         <div className="flex-1 flex flex-col justify-center gap-8 w-full max-w-xl mx-auto">
           <h2 className="font-display text-[34px] xl:text-[42px] leading-[1.15] font-bold text-balance">{t('Split bills. We remind your friends, not you.')}</h2>
-          <FriendsHero t={t} className="w-full h-auto max-h-[52vh]" />
+          <FriendsHero t={t} className="w-full h-auto max-h-hero" />
         </div>
         <p className="font-body text-body-sm text-white/60">© Evenly</p>
       </section>
 
       <div className="min-w-0 px-5 sm:px-page-margin py-5 flex flex-col gap-5 min-h-screen">
-      <div className="flex items-center justify-between w-full max-w-md mx-auto">
+      <div className="flex items-center justify-between w-full max-w-md lg:max-w-[480px] mx-auto">
         <Link to="/" aria-label="Evenly home" className="lg:invisible rounded-xl"><Logo size={38} /></Link>
         <div className="flex items-center gap-1.5">
           <LanguagePicker compact />
@@ -233,7 +233,7 @@ export default function SignIn() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-5 w-full max-w-md mx-auto lg:my-auto">
+      <div className="flex flex-col gap-5 w-full max-w-md lg:max-w-[480px] mx-auto lg:my-auto">
         <div className="lg:hidden flex flex-col gap-1">
           <FriendsRow className="w-full max-w-[340px] h-auto mx-auto" />
           <h2 className={cx('font-headline text-[24px] leading-tight font-bold text-center text-balance pt-2', textMain)}>{t('Split bills. We remind your friends, not you.')}</h2>
@@ -351,15 +351,15 @@ export default function SignIn() {
           </button>
         </form>
 
-        <p className={cx('text-center font-body text-body-md', textMuted)}>
+        <p className={cx('short-hide text-center font-body text-body-md', textMuted)}>
           {signup ? 'Already have an account? ' : 'New to EVENLY? '}
           <button type="button" onClick={() => switchMode(signup ? 'login' : 'signup')} className="min-h-[44px] font-label text-label-lg font-bold text-light-primary dark:text-dark-primary hover:underline">{signup ? 'Log in' : 'Sign up'}</button>
         </p>
 
-        <InstallButton variant="card" />
+        <div className="very-short-hide"><InstallButton variant="card" /></div>
       </div>
 
-      <p className={cx('text-center font-body text-body-sm mt-auto inline-flex items-center justify-center gap-1.5', textMuted)}><ShieldCheck size={14} aria-hidden="true" /> Email is optional. If you add it, we only use it for receipts &amp; account recovery.</p>
+      <p className={cx('text-center font-body text-body-sm mt-auto short-hide inline-flex items-center justify-center gap-1.5', textMuted)}><ShieldCheck size={14} aria-hidden="true" /> Email is optional. If you add it, we only use it for receipts &amp; account recovery.</p>
       </div>
     </main>
   );

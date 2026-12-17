@@ -80,7 +80,7 @@ export default function ChatRoom() {
         ))}
         <div ref={endRef} />
       </div>
-      <form onSubmit={send} className="sticky bottom-[64px] flex gap-2 bg-light-surface dark:bg-dark-surface py-2">
+      <form onSubmit={send} className="sticky bottom-[62px] lg:bottom-0 lg:pb-4 flex gap-2 bg-light-surface dark:bg-dark-surface py-2">
         <label htmlFor="chatInput" className="sr-only">Message</label>
         <input id="chatInput" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Type a message…" className={cx(input, '!rounded-full flex-1')} autoComplete="off" />
         <button type="submit" disabled={sending || !text.trim()} aria-label="Send" className={cx(btnPrimary, 'w-11 h-11 !p-0 inline-flex items-center justify-center shrink-0')}><Send size={18} aria-hidden="true" /></button>

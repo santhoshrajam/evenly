@@ -10,6 +10,9 @@ import DomTranslator from './components/DomTranslator';
 import './index.css';
 import './utils/install';
 import { hideSplash } from './utils/splash';
+import { startFit } from './utils/fit';
+
+startFit();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

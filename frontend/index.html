@@ -23,11 +23,11 @@
       .dark #boot { background: #121416; }
       #boot[hidden] { display: none; }
       #boot.out { opacity: 0; }
-      #boot svg { width: 84px; height: 84px; animation: bootSpin .95s cubic-bezier(.2,.7,.2,1) both; }
+      #boot svg { width: clamp(84px, 11vmin, 220px); height: clamp(84px, 11vmin, 220px); animation: bootSpin .95s cubic-bezier(.2,.7,.2,1) both; }
       #boot .half { animation: bootSplit 1.4s ease-in-out .95s infinite alternate; transform-box: fill-box; }
-      #boot b { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: #1c1d1f; animation: bootIn .45s .35s cubic-bezier(.2,0,0,1) both; text-align: center; padding: 0 24px; }
+      #boot b { font-size: clamp(28px, 4vmin, 76px); font-weight: 800; letter-spacing: -0.5px; color: #1c1d1f; animation: bootIn .45s .35s cubic-bezier(.2,0,0,1) both; text-align: center; padding: 0 24px; }
       .dark #boot b { color: #e8eaed; }
-      #boot p { margin: -8px 0 0; padding: 0 24px; text-align: center; font-size: 17px; font-weight: 600; color: #4d5358; animation: bootIn .45s .6s cubic-bezier(.2,0,0,1) both; }
+      #boot p { margin: -8px 0 0; padding: 0 24px; text-align: center; font-size: clamp(17px, 2.3vmin, 44px); font-weight: 600; color: #4d5358; animation: bootIn .45s .6s cubic-bezier(.2,0,0,1) both; }
       .dark #boot p { color: #b4bac0; }
       #boot i { animation: bootIn .3s 1.4s both; display: block; width: 120px; height: 3px; border-radius: 3px; background: #e4e6ea; overflow: hidden; position: relative; }
       .dark #boot i { background: #2e3237; }

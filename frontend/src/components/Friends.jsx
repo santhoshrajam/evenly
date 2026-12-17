@@ -59,7 +59,7 @@ function Bar({ id, x, y, w, h, fill, who, px, delay, children }) {
 /** The logo, large: Arjun paid, two shares in the middle (yours is the warm one), and the money comes back. */
 export function FriendsHero({ t = (x) => x, className = '' }) {
   return (
-    <svg viewBox="0 0 520 470" className={className} role="img" aria-label="Four friends inside the Evenly logo: one paid the dinner bill, each has a share, and the money is paid back" style={font}>
+    <svg preserveAspectRatio="xMinYMid meet" viewBox="0 0 520 470" className={className} role="img" aria-label="Four friends inside the Evenly logo: one paid the dinner bill, each has a share, and the money is paid back" style={font}>
       <Bar id="fh1" x={10} y={44} w={500} h={112} fill="#FFFFFF" who="arjun" px={78} delay={0}>
         <text x="152" y="94" fontSize="20" fontWeight="600" fill="#4D6B67">{t('Arjun paid for dinner')}</text>
         <text x="152" y="130" fontSize="34" fontWeight="800" fill={INK}>₹2,400</text>

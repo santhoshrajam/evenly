@@ -153,3 +153,12 @@
 /* Green amounts stay readable on dark cards */
 .dark .text-success { color: #7fd39a; }
 .dark .bg-white.text-success { color: #1f7a3d; }
+
+/* Big screens: the app grows with the window (see utils/fit.js). Full-height pages are divided back to one screen. */
+#root { zoom: var(--fit, 1); }
+.min-h-screen { min-height: calc(100vh / var(--fit, 1)); }
+.h-screen { height: calc(100vh / var(--fit, 1)); }
+.max-h-sheet { max-height: calc(90vh / var(--fit, 1)); }
+.max-h-hero { max-height: calc(54vh / var(--fit, 1)); }
+/* Short laptop windows: drop the repeated lines so sign up fits without scrolling */
+.short .short-hide, .very-short .very-short-hide { display: none !important; }

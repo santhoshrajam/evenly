@@ -18,7 +18,7 @@ export default function TaskLayout() {
         <SideNav />
         <div className="flex-1 min-w-0 flex flex-col">
           <Header />
-          <div className="w-full max-w-2xl mx-auto flex-1 flex flex-col">
+          <div className="w-full max-w-2xl lg:max-w-4xl mx-auto flex-1 flex flex-col">
             <Suspense fallback={<PageLoader />}>
               <Outlet />
             </Suspense>

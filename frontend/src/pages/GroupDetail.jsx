@@ -202,7 +202,7 @@ function GroupChat({ data }) {
       </div>
 
       {/* Composer – like GPay: split a bill, settle, or just chat */}
-      <div className="sticky bottom-[84px] z-10 -mx-1 flex flex-col gap-2 rounded-2xl bg-light-surface dark:bg-dark-surface p-1.5">
+      <div className="sticky bottom-[62px] lg:bottom-0 z-10 -mx-1 lg:pb-4 flex flex-col gap-2 rounded-2xl bg-light-surface dark:bg-dark-surface p-1.5">
         <div className="flex gap-2">
           <button type="button" onClick={() => navigate(`/expenses/new?group=${g.id}`)} className={cx(btnPrimary, 'flex-1 py-2.5 text-label-lg inline-flex items-center justify-center gap-1.5')}><Plus size={18} aria-hidden="true" /> Split a bill</button>
           <button type="button" onClick={() => navigate(`/settle?group=${g.id}`)} className={cx(btnSecondary, 'flex-1 py-2.5 text-label-lg inline-flex items-center justify-center gap-1.5')}><ArrowLeftRight size={18} aria-hidden="true" /> Settle up</button>

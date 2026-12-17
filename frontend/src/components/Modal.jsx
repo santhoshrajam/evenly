@@ -19,7 +19,7 @@ export default function Modal({ open, onClose, title, titleClass, children, labe
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy} className="w-full max-w-sm rounded-2xl bg-white dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-xl p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy} className="w-full max-w-sm rounded-2xl bg-white dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-xl p-5 flex flex-col gap-4 max-h-sheet overflow-y-auto">
         {title && <h2 id={labelledBy} className={cx('font-headline text-headline-md', titleClass || textMain)}>{title}</h2>}
         {children}
       </div>
