@@ -16,20 +16,6 @@ import { btnOutline, btnPrimary, btnSoft, card, cx, pageMain, textMain, textMute
 
 const DELETE_REASONS = ['I don\'t split bills often', 'My friends don\'t use EVENLY', 'I use another app', 'Too many notifications', 'Privacy concerns', 'Something else'];
 
-function downloadBlob(res, fallback) {
-  const cd = res.headers['content-disposition'] || '';
-  const m = cd.match(/filename="?([^"]+)"?/);
-  const url = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = m ? m[1] : fallback;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return a.download;
-}
-
 /** VIEW 5: Profile – name/photo, UPI ID, language, dark mode, rewards, export, logout, delete */
 export default function Profile() {
   const { user, setUser, logout } = useAuth();
@@ -109,8 +95,9 @@ export default function Profile() {
   const exportAs = async (format) => {
     setExporting(format);
     try {
-      const res = await Users.exportData(format);
-      toast(`Exported ${downloadBlob(res, `EVENLY_Ledger.${format}`)}`);
+      const res = await Users.exportData('json');
+      const { saveStatement } = await import('../utils/statement');
+      toast(`Exported ${await saveStatement(JSON.parse(await res.data.text()), user, format)}`);
     } catch (e) {
       toast(errMsg(e));
     } finally {
@@ -232,9 +219,9 @@ export default function Profile() {
           <ChevronRight size={18} aria-hidden="true" />
         </button>
         <div className="min-h-[44px] w-full p-4 flex items-center justify-between gap-2">
-          <span className={cx('font-body text-body-md', textMain)}>{t('Export Data (CSV / JSON)')}</span>
+          <span className={cx('font-body text-body-md', textMain)}>{t('Download my statement')}</span>
           <div className="flex gap-2">
-            {['csv', 'json'].map((f) => (
+            {['pdf', 'png'].map((f) => (
               <button key={f} type="button" disabled={!!exporting} onClick={() => exportAs(f)} className={cx(btnSoft, 'px-3 py-1.5 text-label-sm inline-flex items-center gap-1 uppercase')}>
                 <Download size={14} aria-hidden="true" /> {exporting === f ? '…' : f}
               </button>

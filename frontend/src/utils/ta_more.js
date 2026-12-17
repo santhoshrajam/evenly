@@ -347,7 +347,7 @@ export const taMore = {
   'Change profile photo': 'சுயவிவரப் புகைப்படத்தை மாற்று',
   'UPI ID (for receiving settlements)': 'UPI ID (தொகையைப் பெற)',
   'Reminder Preferences': 'நினைவூட்டல் விருப்பங்கள்',
-  'Export Data (CSV / JSON)': 'தரவை ஏற்றுமதி செய் (CSV / JSON)',
+  'Download my statement': 'என் கணக்கை பதிவிறக்கு',
   'Help & Support': 'உதவி & ஆதரவு',
   'Take the app tour': 'செயலி சுற்றுலாவை மேற்கொள்',
   'Replay the welcome tutorial': 'வரவேற்புப் பயிற்சியை மீண்டும் இயக்கு',
